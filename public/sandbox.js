@@ -150,12 +150,18 @@
         throw new Error(`Secret ${name} is not available in the preview`);
       },
     };
+    class RpcError extends Error {
+      constructor(code, message, status) {
+        super(message);
+        Object.assign(this, { name: "RpcError", code, status });
+      }
+    }
     const unavailable = async () => {
-      throw new Error("21ID and School 21 data are not available in the preview");
+      throw new RpcError("unavailable", "21ID and School 21 data are not available in the preview", 503);
     };
     const log = { info: console.log, warn: console.warn, error: console.error };
 
-    window.__21id = { launch, theme: () => theme, close, openLink, signIn, db, kv, connect, handleSession, session, secrets, log, api21: unavailable, school21: unavailable };
+    window.__21id = { launch, theme: () => theme, close, openLink, signIn, db, kv, connect, handleSession, session, secrets, log, RpcError, api21: unavailable, school21: unavailable };
   };
 
   const inline = (code) => code.replace(/<\/(script|style)/gi, "<\\/$1");
@@ -167,7 +173,7 @@
   const compose = ({ html, css, js, server, theme }, parentOrigin) => {
     const imports = {
       "@21id/app/client": moduleURL(["launch", "theme", "close", "openLink", "signIn", "connect"]),
-      "@21id/app/server": moduleURL(["db", "kv", "handleSession", "session", "secrets", "log", "api21", "school21"]),
+      "@21id/app/server": moduleURL(["db", "kv", "handleSession", "session", "secrets", "log", "RpcError", "api21", "school21"]),
     };
     const modules = [js].flat();
     const sql = /\bdb\b/.test(modules.join("") + (server ?? "")) ? `<script src="/vendor/sql-wasm.js"></script>` : "";

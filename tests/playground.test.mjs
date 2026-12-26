@@ -44,3 +44,11 @@ test("the sandbox has no same-origin access and no network", () => {
   const page = compose({ html: "", css: "</style><p>", js: 'const a = "</script>"', theme: "dark" }, "https://docs.21id.uz");
   assert.ok(!page.includes('"</script>"') && !page.includes("</style><p>"));
 });
+
+test("the preview provides RpcError, which apps import to handle platform errors", () => {
+  const module = { exports: {} };
+  new Function("module", readFileSync("public/sandbox.js", "utf8"))(module);
+  const html = module.exports.compose({ html: "", css: "", js: "", server: "" }, "http://docs.invalid");
+  const { imports } = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/)[1]);
+  assert.match(decodeURIComponent(imports["@21id/app/server"]), /export const RpcError=/);
+});
