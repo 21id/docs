@@ -1,6 +1,7 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { AppWindow, BookOpen, Braces, GraduationCap, KeyRound, Rocket, ShieldCheck, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
+import { SiteFooter } from "@/components/site-footer";
 import { Playground } from "@/components/playground";
 import { asLang } from "@/lib/i18n";
 import { baseOptions } from "@/lib/layout";
@@ -63,6 +64,7 @@ export default function Home({ params }: Route.ComponentProps) {
         </ul>
         <h2>{t.try}</h2>
         <Playground key={lang} lang={lang} compact />
+        <SiteFooter lang={lang} />
       </main>
     </HomeLayout>
   );

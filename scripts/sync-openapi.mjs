@@ -1,9 +1,11 @@
-// Copies the public part of the service OpenAPI files into openapi/. Run after an API change:
-//   node scripts/sync-openapi.mjs [dir-with-auth-api-and-web-app]
+// Copies what the docs take from the other repositories: the public part of the service OpenAPI
+// files and the starter's rules for coding agents. Run after a change there:
+//   node scripts/sync-openapi.mjs [dir-with-auth-api-web-app-and-serverless]
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = process.argv[2] ?? "..";
 const TAGS = { "/api/v1/sandbox/": "sandbox", "/api/v1/apps": "apps", "/api/v1/": "student-data", "/api/public/": "public", "/": "sign-in" };
+writeFileSync("content/agents/starter-rules.md", readFileSync(`${root}/serverless/examples/starter/AGENTS.md`));
 const sources = [
   ["web", `${root}/web-app/openapi.json`, "https://app.21id.uz", (path) => path.startsWith("/api/v1/") || path.startsWith("/api/public/")],
   ["auth", `${root}/auth-api/openapi.json`, "https://auth.21id.uz", (path) => path === "/auth/scopes"],

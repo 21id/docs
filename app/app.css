@@ -73,6 +73,9 @@ html > body[data-scroll-locked] {
 .header-auth .out svg { width: 16px; height: 16px; stroke-width: 1.75; }
 .header-auth .failed { font-size: 0.75rem; color: var(--id21-danger); }
 
+.site-footer { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--id21-line); font-size: 0.8rem; color: var(--id21-muted); }
+.site-footer a:hover { color: var(--id21-accent-text); text-decoration: underline; }
+
 /* diagrams */
 .flow ol { list-style: none; padding: 0; counter-reset: step; }
 .flow li { counter-increment: step; position: relative; padding: 0 0 14px 44px; margin: 0; }

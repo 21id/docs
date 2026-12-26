@@ -1,5 +1,6 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { Playground } from "@/components/playground";
+import { SiteFooter } from "@/components/site-footer";
 import { asLang } from "@/lib/i18n";
 import { baseOptions } from "@/lib/layout";
 import type { Route } from "./+types/playground";
@@ -18,6 +19,7 @@ export default function Page({ params }: Route.ComponentProps) {
         <h1>{text[lang].title}</h1>
         <p className="lead">{text[lang].lead}</p>
         <Playground key={lang} lang={lang} />
+        <SiteFooter lang={lang} />
       </main>
     </HomeLayout>
   );

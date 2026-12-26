@@ -1,6 +1,7 @@
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { useEffect, useRef } from "react";
 import { startConsole } from "@/console/console.js";
+import { SiteFooter } from "@/components/site-footer";
 import { asLang } from "@/lib/i18n";
 import { baseOptions } from "@/lib/layout";
 import type { Route } from "./+types/console";
@@ -30,6 +31,7 @@ export default function Page({ params }: Route.ComponentProps) {
         <p ref={status} className="console-status" role="status" />
         <div ref={host} className="console" />
         <noscript><p>{text[lang].nojs}</p></noscript>
+        <SiteFooter lang={lang} />
       </main>
     </HomeLayout>
   );

@@ -7,6 +7,7 @@ import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import { use, type ComponentProps } from "react";
 import { LangContext, mdxComponents } from "@/components/mdx";
+import { SiteFooter } from "@/components/site-footer";
 import { PageActions } from "@/components/page-actions";
 import { asLang, type Lang } from "@/lib/i18n";
 import { baseOptions } from "@/lib/layout";
@@ -65,6 +66,7 @@ function Article({ lang, path, api, title, description, markdownUrl }: {
       <DocsBody>
         {content ? <content.Mdx components={mdxComponents} /> : <OpenAPIPage {...api!} />}
       </DocsBody>
+      <SiteFooter lang={lang} />
     </DocsPage>
   );
 }
