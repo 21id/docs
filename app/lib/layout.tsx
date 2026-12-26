@@ -35,7 +35,7 @@ export const i18nUI = defineI18nUI(i18n, {
   },
 });
 
-export function Logo() {
+function Logo() {
   return <img className="logo" src="/brand/21id-blue.svg" alt="21ID" width="49" height="24" />;
 }
 

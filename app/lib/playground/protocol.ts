@@ -8,7 +8,7 @@ export type FrameMessage =
   | { type: "signin"; id: string; scopes: string[] };
 
 const LEVELS = ["log", "info", "warn", "error"] as const;
-export const SCOPES = ["openid", "profile", "s21:campus", "email", "phone", "telegram", "contacts:read", "communities:read", "card:read", "school:read", "offline_access", "directory:read", "messages:send"];
+const SCOPES = ["openid", "profile", "s21:campus", "email", "phone", "telegram", "contacts:read", "communities:read", "card:read", "school:read", "offline_access", "directory:read", "messages:send"];
 
 export function readMessage(
   event: { source: unknown; origin: string; data: unknown },
