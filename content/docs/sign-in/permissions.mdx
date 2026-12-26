@@ -1,0 +1,29 @@
+---
+title: "Permissions"
+description: "Ask only for what you need: students can decline every optional one."
+---
+
+`openid` and `profile` are always included. Check the granted `scope` in the token response.
+
+| Scope | You get |
+| --- | --- |
+| `openid` | Sign-in and a stable `sub` |
+| `profile` | `preferred_username`, `given_name`, `family_name` (also `login`, `name`, `surname`) |
+| `s21:campus` | `campus`, `wave`, `parallel` |
+| `email` | `email` (also `personal_email`) |
+| `phone` | `phone_number` (also `phone`) |
+| `telegram` | `telegram_id` |
+| `offline_access` | A refresh token |
+| `directory:read` | `GET /api/v1/directory` |
+| `contacts:read` | `GET /api/v1/me/contacts` |
+| `communities:read` | `GET /api/v1/me/communities` |
+| `card:read` | `GET /api/v1/me/card` |
+| `school:read` | `GET /api/v1/me/school` |
+| `messages:send` | [Delegated messages](/en/sign-in/messages) (sensitive) |
+| `app.<provider>.<action>` | [Actions of other apps](/en/sign-in/actions) |
+
+Empty values are left out. There are no `*_verified` claims. The live list with titles is at [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes). Students see their sign-ins and can remove your access in the portal.
+
+## Try consent
+
+<Example preset="consent" />

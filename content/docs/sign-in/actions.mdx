@@ -1,0 +1,45 @@
+---
+title: "Your own actions"
+description: "Let other apps do something for a student in your service."
+---
+
+<Flow>
+
+1. **Timetable app → 21ID** asks for `app.rooms.book`; the student sees it as a separate box, unchecked by default.
+2. **Timetable app → Rooms app** calls the Rooms API with the student's access token.
+3. **Rooms app → 21ID** introspects the token with its API key.
+4. **Rooms app** books the room for `sub`.
+
+</Flow>
+
+## Provider
+
+1. In the [console](/en/console), create the action `book` with an app slug such as `rooms`, with titles and descriptions in all five languages. The permission becomes `app.rooms.book`.
+2. It works at once with test clients and a **test** API key. Submit it for review to use it in production. Approved actions cannot change.
+3. Create API keys (shown once, server only). A `live` key answers only for real students' tokens, a `test` key only for sandbox tokens. Creating or revoking keys and changing secrets needs a sign-in from the last 30 minutes.
+4. Ask 21ID on every call:
+
+```python
+import os
+import httpx
+
+API_KEY = os.environ["ID21_API_KEY"]  # in production: a live key, 21key_live_…
+
+def student_for_booking(access_token: str) -> str:
+    info = httpx.post(
+        "https://app.21id.uz/api/v1/actions/introspect",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={"token": access_token},
+        timeout=5,
+    ).raise_for_status().json()
+    # Never act on a sandbox token in production.
+    if not info["active"] or info["sandbox"] or "app.rooms.book" not in info["scopes"]:
+        raise PermissionError("not allowed")
+    return info["sub"]  # also: client_id, client_name, scopes, expires_at
+```
+
+Only your own actions appear in `scopes`. A token with none of them, or from the other side of live and test, is `{"active": false}`.
+
+## Consumer
+
+Add `app.rooms.book` to your permissions with a reason, request it in `scope`, handle a refusal, and call the provider's API with the student's access token. The provider documents its own addresses.

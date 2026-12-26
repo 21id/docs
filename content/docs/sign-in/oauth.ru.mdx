@@ -1,0 +1,98 @@
+---
+title: "Код авторизации с PKCE"
+description: "Подойдёт любая OAuth-библиотека. Все клиенты используют PKCE S256."
+---
+
+<Flow>
+
+1. **Приложение → 21ID** отправляет студента на `/oauth2/auth` со `state`, `nonce` и PKCE challenge.
+2. **21ID → Студент** просит войти и одобрить разрешения.
+3. **21ID → Приложение** возвращает одноразовый `code`.
+4. **Приложение → 21ID** меняет `code` и PKCE verifier на токены в `/oauth2/token`.
+5. **Приложение** проверяет ID-токен и открывает сессию для `sub`.
+
+</Flow>
+
+## Адреса [#code]
+
+| | |
+| --- | --- |
+| Issuer | `https://auth.21id.uz` |
+| Discovery | `https://auth.21id.uz/.well-known/openid-configuration` |
+| Authorize | `GET https://auth.21id.uz/oauth2/auth` |
+| Token | `POST https://auth.21id.uz/oauth2/token` |
+| User info | `GET https://auth.21id.uz/userinfo` |
+
+## Браузер (публичный клиент)
+
+```js
+const b64 = (bytes) => btoa(String.fromCharCode(...bytes))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+const config = { client_id: "YOUR_CLIENT_ID", redirect_uri: "https://example.org/callback" };
+
+async function signIn() {
+  const tx = { state: random(), nonce: random(), verifier: random() };
+  sessionStorage.setItem("oauth", JSON.stringify(tx));
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tx.verifier));
+  location.assign("https://auth.21id.uz/oauth2/auth?" + new URLSearchParams({
+    ...config, response_type: "code", scope: "openid profile",
+    state: tx.state, nonce: tx.nonce,
+    code_challenge: b64(new Uint8Array(hash)), code_challenge_method: "S256",
+  }));
+}
+
+async function finish() {
+  const query = new URLSearchParams(location.search);
+  const tx = JSON.parse(sessionStorage.getItem("oauth"));
+  sessionStorage.removeItem("oauth");
+  if (!tx || query.get("state") !== tx.state) throw new Error("state mismatch");
+  if (query.has("error")) throw new Error(query.get("error"));
+  const response = await fetch("https://auth.21id.uz/oauth2/token", {
+    method: "POST",
+    body: new URLSearchParams({ ...config, grant_type: "authorization_code",
+      code: query.get("code"), code_verifier: tx.verifier }),
+  });
+  if (!response.ok) throw new Error("token exchange failed");
+  return response.json(); // validate the ID token and check its nonce equals tx.nonce
+}
+```
+
+## Python
+
+```python
+# pip install authlib httpx starlette itsdangerous
+from authlib.integrations.starlette_client import OAuth
+
+oauth = OAuth()
+oauth.register(
+    "id21",
+    client_id="YOUR_CLIENT_ID",
+    server_metadata_url="https://auth.21id.uz/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid profile", "code_challenge_method": "S256",
+                   "token_endpoint_auth_method": "none"},
+)
+
+async def login(request):
+    return await oauth.id21.authorize_redirect(request, "https://example.org/callback")
+
+async def callback(request):
+    token = await oauth.id21.authorize_access_token(request)  # checks signature, issuer, audience, expiry, nonce
+    request.session["sub"] = token["userinfo"]["sub"]
+```
+
+## Confidential-клиенты
+
+Выберите `confidential` при регистрации и создайте секрет в консоли: он показывается один раз. Передавайте его через HTTP Basic вместе с PKCE и никогда не кладите в браузер или телефон.
+
+```bash
+curl -u "$CLIENT_ID:$CLIENT_SECRET" "https://auth.21id.uz/oauth2/token" \
+  -d grant_type=authorization_code \
+  -d code="$CODE" \
+  -d redirect_uri="https://example.org/callback" \
+  -d code_verifier="$CODE_VERIFIER"
+```
+
+## Обновление
+
+Запросите `offline_access`, чтобы работать без студента. Отправляйте `grant_type=refresh_token` и сохраняйте новый refresh-токен из ответа.

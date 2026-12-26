@@ -1,0 +1,37 @@
+---
+title: "SDK"
+description: "The browser and server sides of @21id/app."
+---
+
+## Browser: @21id/app/client [#client]
+
+| Function | Result |
+| --- | --- |
+| `connect({ scope? })` | Signs in both ways and returns `{ user, fetch }`, or `null` while the browser leaves to sign in. `fetch` calls only your origin and signs in again once on 401. Needs `handleSession`. |
+| `launch({ timeout? })` | `{ data, theme, lang, safeArea }` inside 21ID, else `null` (waits 3000 ms) |
+| `theme()` | `"light"` or `"dark"` |
+| `close()` | Closes the app window |
+| `openLink(url)` | Opens an HTTPS link |
+| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Sign in with PKCE; `{ accessToken, idToken? }` after the redirect back |
+
+In the [playground](/en/playground), `signIn` needs no client ID and also returns `claims` and `scope`, because it is an imitation.
+
+## Server: @21id/app/server [#server]
+
+| Function | Result |
+| --- | --- |
+| `handleSession(request)` | Answers `/api/21id/session`, `null` for other requests. Call it first. |
+| `session(request)` | `{ token, user }` or `null`, checked with 21ID, so revocation applies at once. Sessions last 12 hours. |
+| `verifyLaunch(data, options?)` | Claims, or throws `LaunchError` with `code`. Options: `appId`, `issuer`, `keysUrl`, `keys`, `now`, `fetch`. Works on any server. |
+
+```ts
+import { handleSession, session, verifyLaunch } from "@21id/app/server";
+import { db, kv, secrets, log } from "@21id/app/server";
+
+secrets.get("API_KEY");       // undefined when not set
+secrets.require("API_KEY");   // throws when not set
+log.info("saved", sub);       // shown by `21id logs`
+```
+
+- [Database and KV](/en/mini-apps/data)
+- [21ID and School 21 calls](/en/mini-apps/apis); `RpcError` has `code`, `message`, `status`, `retryAfter`.

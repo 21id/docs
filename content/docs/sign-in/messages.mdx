@@ -1,0 +1,23 @@
+---
+title: "Delegated messages"
+description: "Send a Telegram message in the signed-in student's name."
+---
+
+The recipient always sees the sender and your app, and can block or report either.
+
+1. When your app is approved, submit a message template in the [console](/en/console) and wait for review. Placeholders look like `{{room}}`.
+2. Ask for `messages:send`.
+3. Send with the student's access token and a new `idempotency_key` (UUID) per message.
+
+```bash
+curl "https://app.21id.uz/api/v1/messages" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"template_id":"TEMPLATE_UUID","recipient":"nickname",
+       "values":{"room":"Mars"},"idempotency_key":"'"$(uuidgen)"'"}'
+# 202 Accepted: {"id":"…","status":"accepted"}
+```
+
+Acceptance does not confirm delivery. Retrying an identical request with the same key returns the same ID; changing the request while reusing the key returns `409 idempotency_conflict`.
+
+Daily limits, per app: 10 messages per sender, 100 in total, 3 per recipient.

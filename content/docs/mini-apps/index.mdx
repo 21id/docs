@@ -1,0 +1,23 @@
+---
+title: "Overview"
+description: "A web page that students open inside 21ID, full screen."
+---
+
+21ID tells your app who the student is with a signed message, so there is no sign-in form. Each registered app can have one mini-app; an administrator reviews it before students see it in the catalogue.
+
+<Diagram>
+
+- **21ID** `app.21id.uz`: launch, consent, review
+- **Your app** a page in a frame and its `/api/*` server
+- **App host** SQLite, KV, gateway to 21ID and School 21
+
+</Diagram>
+
+- **No login screen.** Nickname, campus and wave arrive with the launch.
+- **Hosting included.** Static files, a Bun server, SQLite and KV at `<slug>.21app.uz`.
+- **Or your own server.** Keep your stack and [verify the launch data](/en/mini-apps/verify).
+- **School 21 data** of the current student, after they allow it.
+
+## What the launch looks like
+
+<Example preset="profile" />

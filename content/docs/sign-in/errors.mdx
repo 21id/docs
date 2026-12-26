@@ -1,0 +1,43 @@
+---
+title: "Errors and limits"
+description: "What to do when a call fails."
+---
+
+## OAuth [#errors]
+
+| Error | What to do |
+| --- | --- |
+| `access_denied` | The student said no. Offer to try again. |
+| `invalid_scope` | Request only registered scopes. |
+| `invalid_grant` | Code or refresh token used, expired or revoked. Sign in again. |
+| `invalid_client` | Check the client ID, secret and client type. |
+
+## API
+
+When an error has `code` and `message`, branch on the code; otherwise use the HTTP status. Paginated endpoints return `next`: pass it back as `after`.
+
+| Status | Meaning |
+| --- | --- |
+| 401 | Missing, expired or revoked token or key |
+| 403 | The permission was not granted |
+| 404 | Not found, or not yours |
+| 409 | Conflict, for example a reused idempotency key |
+| 422 | Invalid input |
+| 428 | `recent_sign_in_required`: sign in again (`prompt=login`), then retry |
+| 429 | Limit reached; retry later |
+| 503 | Temporary problem; retry with a pause |
+
+21ID sends no webhooks. To learn that access was removed, handle `401` and a failed refresh.
+
+## Limits [#limits]
+
+| What | Limit |
+| --- | --- |
+| Access token | 1 hour |
+| Refresh token | 30 days |
+| Authorization code | 10 minutes |
+| QR and device codes | 2 minutes; poll every 5 seconds or slower |
+| Directory API | 1 request a second per app and student |
+| Pending app requests | 10 per developer |
+| Actions / active API keys | 50 / 10 per app |
+| Tester invitation | 7 days |

@@ -1,0 +1,26 @@
+---
+title: "QR, device and Face ID"
+description: "Other ways a student can sign in."
+---
+
+## QR: sign in on another screen
+
+Nothing to add. The student picks QR on the 21ID sign-in page, scans it with the portal on their phone, checks the app and approves. You get the usual code. The QR lives for two minutes.
+
+## Device flow
+
+For screens without a keyboard or browser. Enable `device_flow` at registration, show the user code and address, and poll no faster than `interval`.
+
+```bash
+curl "https://auth.21id.uz/oauth2/device/auth" -d client_id="$CLIENT_ID" -d scope="openid profile"
+# -> device_code, user_code, verification_uri, verification_uri_complete, expires_in, interval
+
+curl "https://auth.21id.uz/oauth2/token" \
+  -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d client_id="$CLIENT_ID" -d device_code="$DEVICE_CODE"
+# authorization_pending -> wait; slow_down -> wait longer; expired_token -> start again
+```
+
+## Face ID
+
+Students who turned Face ID on can use it to sign in to your app. There is nothing to integrate and you never receive face data. The ID token's `amr` claim names the method, for example `["face"]`: information, not a higher level of proof.

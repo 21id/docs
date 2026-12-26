@@ -1,0 +1,55 @@
+---
+title: "API 21ID и Школы 21"
+description: "Методы для вашего сервера и нужные разрешения."
+---
+
+```ts
+import { api21, school21, RpcError } from "@21id/app/server";
+
+const contacts = await api21("contacts", me);
+try {
+  const projects = await school21("projects", me, { status: "IN_PROGRESS", limit: 20 });
+} catch (error) {
+  if (error instanceof RpcError && error.code === "school21_limited") {
+    // wait error.retryAfter seconds
+  } else throw error;
+}
+```
+
+## 21ID [#api21]
+
+| Метод | Разрешение | Результат |
+| --- | --- | --- |
+| `me` | `openid` | Claims студента |
+| `contacts` | `contacts:read` | `{ telegram, phone, other, sharing }` |
+| `communities` | `communities:read` | `{ items: [{ id, title }] }` |
+| `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
+| `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (до 50). Один вызов в секунду на студента. |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). |
+
+## Школа 21 [#school21]
+
+Ответы передаются как есть и не кэшируются. С `school:read` приложение читает **только текущего студента**:
+
+| Метод | Параметры |
+| --- | --- |
+| `profile`, `points`, `skills`, `coalition`, `badges` | нет |
+| `projects` | `limit` (1–1000, по умолчанию 50), `offset`, `status`: `ASSIGNED`, `REGISTERED`, `IN_PROGRESS`, `ACCEPTED`, `FAILED` |
+| `xpHistory` | `limit`, `offset` |
+
+С выданным администратором `school:students:read`, только для приложения из каталога, — о любом студенте и без сессии (передайте `null`):
+
+| Метод | Параметры |
+| --- | --- |
+| `campuses`, `projects.graph` | нет |
+| `campusStudents` | `campusId`, `limit`, `offset` |
+| `student`, `studentPoints`, `studentCoalition` | `login` |
+| `studentProjects` | `login`, `limit`, `offset`, `status` |
+| `studentXpHistory` | `login`, `limit`, `offset` |
+| `project` | `projectId` |
+
+## Лимиты
+
+- 1 запрос в секунду на приложение, 3 в секунду на все приложения, 5000 в сутки на приложение (50 000 с `school:students:read`).
+- Сверх лимита — `429 school21_limited` с `retry_after`. Кэшируйте в `kv`.
+- Каждый вызов пишется в журнал (метод, статус, время, без данных) на 30 дней: `21id api-logs`.

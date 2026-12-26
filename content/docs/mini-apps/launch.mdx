@@ -1,0 +1,55 @@
+---
+title: "Launch and window"
+description: "How 21ID opens your app and which messages it speaks."
+---
+
+## Launch [#flow]
+
+<Flow>
+
+1. **Student → 21ID** opens your app from the catalogue.
+2. **21ID → Student** shows consent first, if your app asks for more than the basics.
+3. **21ID → Frame** loads your page.
+4. **Frame → 21ID** `postMessage({ type: "21id:ready" })`
+5. **21ID → Frame** `{ type: "21id:launch", data, theme, lang, safeArea }`
+6. **Page → Your server** sends `data`.
+7. **Your server** [verifies it](/en/mini-apps/verify) and starts a session.
+
+</Flow>
+
+With the SDK, `connect()` in the page and `handleSession()` on the server do all of this.
+
+## Window [#window]
+
+The app opens full screen with a close button, your app's name and host, reload and report buttons.
+
+| Message from your page | SDK | Effect |
+| --- | --- | --- |
+| `21id:ready` | `launch()` | 21ID answers with `21id:launch` |
+| `21id:refresh-launch` | automatic in `connect()` | New launch data |
+| `21id:close` | `close()` | Closes the window |
+| `21id:open-link` | `openLink(url)` | HTTPS only; the student is asked first |
+
+- Frame: `sandbox="allow-scripts allow-same-origin allow-forms allow-popups"`, no device features, no referrer.
+- If the page neither loads nor says it is ready within 20 seconds, the student sees an error with a retry button.
+- Use `theme()` and `safeArea` for light or dark and screen insets.
+- Both sides check the other's exact origin. If you post messages yourself, never use `"*"`.
+
+## Consent [#consent]
+
+- Nickname, campus and wave need no consent: an app with only those opens at once. `parallel` needs consent.
+- Everything else is listed with your reason. Nothing is granted until the student presses *Allow and open*.
+- Adding a permission asks everyone again. Removing access under *Connected apps* ends sessions at once.
+- `school:students:read` is never requested by an app: a 21ID administrator grants it to a named app.
+
+## Visits on your own domain [#direct]
+
+A student can open `https://my-app.21app.uz` directly. There is no launch data then, so `connect()` uses [Sign in with 21ID](/en/sign-in).
+
+- Register the exact page address as redirect URI and its host as domain. There is one redirect URI, so direct sign-in works on one address.
+- The production client ID is your app id and works after approval.
+- Extra permissions: `connect({ scope: "openid profile school:read" })`.
+
+## Try the messages
+
+<Example preset="profile" />

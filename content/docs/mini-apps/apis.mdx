@@ -1,0 +1,55 @@
+---
+title: "21ID and School 21 APIs"
+description: "Methods your server can call, and the permission each needs."
+---
+
+```ts
+import { api21, school21, RpcError } from "@21id/app/server";
+
+const contacts = await api21("contacts", me);
+try {
+  const projects = await school21("projects", me, { status: "IN_PROGRESS", limit: 20 });
+} catch (error) {
+  if (error instanceof RpcError && error.code === "school21_limited") {
+    // wait error.retryAfter seconds
+  } else throw error;
+}
+```
+
+## 21ID [#api21]
+
+| Method | Permission | Result |
+| --- | --- | --- |
+| `me` | `openid` | The claims of the student |
+| `contacts` | `contacts:read` | `{ telegram, phone, other, sharing }` |
+| `communities` | `communities:read` | `{ items: [{ id, title }] }` |
+| `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
+| `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (up to 50). One call a second per student. |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Listed apps only, with approved [templates](/en/sign-in/messages). |
+
+## School 21 [#school21]
+
+Answers are passed through as School 21 sends them and are not cached. With `school:read` an app reads **only the current student**:
+
+| Method | Parameters |
+| --- | --- |
+| `profile`, `points`, `skills`, `coalition`, `badges` | none |
+| `projects` | `limit` (1–1000, default 50), `offset`, `status`: `ASSIGNED`, `REGISTERED`, `IN_PROGRESS`, `ACCEPTED`, `FAILED` |
+| `xpHistory` | `limit`, `offset` |
+
+With the administrator-granted `school:students:read`, for the listed app only, also for any student and without a session (pass `null`):
+
+| Method | Parameters |
+| --- | --- |
+| `campuses`, `projects.graph` | none |
+| `campusStudents` | `campusId`, `limit`, `offset` |
+| `student`, `studentPoints`, `studentCoalition` | `login` |
+| `studentProjects` | `login`, `limit`, `offset`, `status` |
+| `studentXpHistory` | `login`, `limit`, `offset` |
+| `project` | `projectId` |
+
+## Limits
+
+- 1 request a second per app, 3 a second for all apps together, 5000 a day per app (50 000 with `school:students:read`).
+- Over the limit: `429 school21_limited` with `retry_after`. Cache answers in `kv`.
+- Every call is logged (method, status, duration, never data) for 30 days: `21id api-logs`.

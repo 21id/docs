@@ -1,0 +1,26 @@
+---
+title: "QR, устройства и Face ID"
+description: "Другие способы входа студента."
+---
+
+## QR: вход на другом экране
+
+Ничего добавлять не нужно. Студент выбирает QR на странице входа 21ID, сканирует порталом на телефоне, проверяет приложение и подтверждает. Вы получаете обычный код. QR живёт две минуты.
+
+## Device flow
+
+Для экранов без клавиатуры и браузера. Включите `device_flow` при регистрации, покажите код и адрес, опрашивайте не чаще `interval`.
+
+```bash
+curl "https://auth.21id.uz/oauth2/device/auth" -d client_id="$CLIENT_ID" -d scope="openid profile"
+# -> device_code, user_code, verification_uri, verification_uri_complete, expires_in, interval
+
+curl "https://auth.21id.uz/oauth2/token" \
+  -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d client_id="$CLIENT_ID" -d device_code="$DEVICE_CODE"
+# authorization_pending -> wait; slow_down -> wait longer; expired_token -> start again
+```
+
+## Face ID
+
+Студенты с включённым Face ID могут входить им и в ваше приложение. Интегрировать ничего не нужно, данные лица вы не получаете. Claim `amr` ID-токена называет способ, например `["face"]`: это сведение, а не более высокий уровень доверия.

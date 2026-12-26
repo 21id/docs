@@ -1,0 +1,41 @@
+---
+title: "CLI"
+description: "Every command of 21id."
+---
+
+## Install and sign in [#install]
+
+```bash
+git clone https://github.com/21id/serverless
+cd serverless && bun install
+cd packages/cli && bun link   # puts `21id` on your PATH
+21id login     # opens the browser with a short code
+21id whoami
+21id logout    # revokes the token
+```
+
+`login` uses the device flow of the public client `21id-cli` with scopes `openid profile offline_access apps:manage`. The page shows where the request came from: **never approve a code somebody else sent you**. The token is stored in `~/.config/21id/token.json` with mode 0600. `deploy`, `rollback` and secret changes need a sign-in from the last 30 minutes, otherwise the CLI asks you to sign in again (`428`).
+
+## Commands [#commands]
+
+| Command | What it does |
+| --- | --- |
+| `21id apps` | List your 21ID apps |
+| `21id init [folder] [--slug s] [--app id]` | Create a small working app. Never overwrites files. |
+| `21id link [app]` | Connect the folder to a hosted app (id or slug) |
+| `21id dev [--port 4321]` | Run locally with a fake student |
+| `21id build [--update-lock]` | Build into `.21id/out` |
+| `21id deploy [--update-lock]` | Build and publish |
+| `21id rollback [version]` | Serve an earlier version |
+| `21id logs [--follow]` | Server and proxy logs |
+| `21id api-logs` | 21ID and School 21 calls the app made |
+| `21id secrets list \| set <NAME> [value] \| rm <NAME>` | Server secrets |
+| `21id domains list \| add \| verify \| rm <domain>` | Custom domains |
+| `21id open` | Open the app in the browser |
+
+## Options [#options]
+
+- `--json` prints machine-readable output and never waits for a person; `--app <id>` overrides `21id.json`; `--dir <folder>`; `--no-open`; `--help`.
+- Another installation: `21id login --issuer <url> --api <url> --deploy <url>`.
+- Exit code: 0 done, 1 failed, 2 wrong usage.
+- `21id dev` serves the portal on the given port and the app on the next one, rebuilds on change, reads `.env` and keeps data in `.21id/dev`. It never calls 21ID or School 21; permissions come from `scopes` in `21id.json`.

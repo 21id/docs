@@ -1,0 +1,37 @@
+---
+title: "SDK"
+description: "Браузерная и серверная части @21id/app."
+---
+
+## Браузер: @21id/app/client [#client]
+
+| Функция | Результат |
+| --- | --- |
+| `connect({ scope? })` | Входит обоими способами и возвращает `{ user, fetch }` или `null`, пока браузер уходит на вход. `fetch` ходит только на ваш origin и один раз перевходит при 401. Нужен `handleSession`. |
+| `launch({ timeout? })` | `{ data, theme, lang, safeArea }` внутри 21ID, иначе `null` (ждёт 3000 мс) |
+| `theme()` | `"light"` или `"dark"` |
+| `close()` | Закрывает окно приложения |
+| `openLink(url)` | Открывает HTTPS-ссылку |
+| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Вход с PKCE; `{ accessToken, idToken? }` после возврата |
+
+В [песочнице кода](/ru/playground) `signIn` не требует client ID и возвращает ещё `claims` и `scope`: это имитация.
+
+## Сервер: @21id/app/server [#server]
+
+| Функция | Результат |
+| --- | --- |
+| `handleSession(request)` | Отвечает на `/api/21id/session`, для остального `null`. Вызывайте первым. |
+| `session(request)` | `{ token, user }` или `null`, проверяется в 21ID, отзыв действует сразу. Сессия живёт 12 часов. |
+| `verifyLaunch(data, options?)` | Claims или `LaunchError` с `code`. Опции: `appId`, `issuer`, `keysUrl`, `keys`, `now`, `fetch`. Работает на любом сервере. |
+
+```ts
+import { handleSession, session, verifyLaunch } from "@21id/app/server";
+import { db, kv, secrets, log } from "@21id/app/server";
+
+secrets.get("API_KEY");       // undefined when not set
+secrets.require("API_KEY");   // throws when not set
+log.info("saved", sub);       // shown by `21id logs`
+```
+
+- [База и KV](/ru/mini-apps/data)
+- [Вызовы 21ID и Школы 21](/ru/mini-apps/apis); у `RpcError` есть `code`, `message`, `status`, `retryAfter`.
