@@ -65,6 +65,14 @@ html > body[data-scroll-locked] {
 .page-actions > *:hover { background: var(--id21-accent-soft); }
 .page-actions svg { width: 14px; height: 14px; stroke-width: 1.75; }
 
+/* header sign-in: the official button, sized for the 56 px header */
+.header-auth { display: flex; align-items: center; gap: 6px; margin-inline-start: 8px; min-width: 0; }
+.header-auth .id21-sign-in { width: 128px; flex: none; }
+.header-auth .who { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; font-weight: 700; }
+.header-auth .out { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--id21-radius-control); border: 1px solid var(--id21-line); cursor: pointer; }
+.header-auth .out svg { width: 16px; height: 16px; stroke-width: 1.75; }
+.header-auth .failed { font-size: 0.75rem; color: var(--id21-danger); }
+
 /* diagrams */
 .flow ol { list-style: none; padding: 0; counter-reset: step; }
 .flow li { counter-increment: step; position: relative; padding: 0 0 14px 44px; margin: 0; }

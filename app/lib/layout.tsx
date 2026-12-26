@@ -1,6 +1,7 @@
 import { defineI18nUI } from "fumadocs-ui/i18n";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import { Code2, TerminalSquare } from "lucide-react";
+import { HeaderAuth } from "@/components/header-auth";
 import { i18n, type Lang } from "./i18n";
 
 const labels = {
@@ -41,7 +42,7 @@ function Logo() {
 
 export function baseOptions(lang: Lang): BaseLayoutProps {
   return {
-    nav: { title: <Logo />, url: `/${lang}` },
+    nav: { title: <Logo />, url: `/${lang}`, children: <HeaderAuth lang={lang} /> },
     links: [
       { text: labels[lang].playground, url: `/${lang}/playground`, icon: <Code2 /> },
       { text: labels[lang].console, url: `/${lang}/console`, icon: <TerminalSquare /> },

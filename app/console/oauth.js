@@ -67,15 +67,27 @@ export const authorize = async ({ issuer, clientId, redirectUri, scope, extra = 
   });
   const token = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(token.error || "token_exchange_failed");
-  // The ID token comes straight from the token endpoint over TLS; check who it is for.
-  const claims = decode(token.id_token.split(".")[1]);
-  if (
-    claims.nonce !== nonce ||
-    claims.iss.replace(/\/$/, "") !== issuer ||
-    ![claims.aud].flat().includes(clientId) ||
-    claims.exp * 1000 <= Date.now()
-  ) {
-    throw new Error("invalid_id_token");
+  let claims;
+  if (token.id_token) {
+    // The ID token comes straight from the token endpoint over TLS; check who it is for.
+    claims = decode(token.id_token.split(".")[1]);
+    if (
+      claims.nonce !== nonce ||
+      claims.iss.replace(/\/$/, "") !== issuer ||
+      ![claims.aud].flat().includes(clientId) ||
+      claims.exp * 1000 <= Date.now()
+    ) {
+      throw new Error("invalid_id_token");
+    }
+  } else {
+    // The local demo issuer sends no ID token: ask the issuer who this is.
+    const info = await fetch(`${issuer}/userinfo`, {
+      credentials: "omit",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${token.access_token}` },
+    });
+    claims = info.ok ? await info.json() : null;
+    if (!claims?.sub) throw new Error("invalid_userinfo");
   }
   return { accessToken: token.access_token, scope: token.scope ?? "", claims };
 };

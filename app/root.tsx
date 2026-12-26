@@ -8,6 +8,7 @@ import "./app.css";
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/brand/favicon.svg", type: "image/svg+xml" },
   { rel: "apple-touch-icon", href: "/brand/apple-touch-icon.png" },
+  { rel: "stylesheet", href: "/button/button.css" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
