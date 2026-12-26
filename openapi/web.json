@@ -21,6 +21,35 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/Campuses"
+        },
+        "example": {
+         "items": [
+          {
+           "participants": 120,
+           "students": 42,
+           "apps": 1,
+           "communities": 3,
+           "tribes": 2,
+           "slug": "tashkent",
+           "code": "TAS",
+           "city": {
+            "en": "Tashkent",
+            "ru": "Ташкент",
+            "uz": "Toshkent",
+            "uz_new": "Toşkent",
+            "tg": "Тошканд"
+           },
+           "country": "Uzbekistan"
+          }
+         ],
+         "totals": {
+          "participants": 120,
+          "students": 42,
+          "apps": 1,
+          "communities": 3,
+          "tribes": 2
+         },
+         "updated_at": "2026-01-15T10:00:00+00:00"
         }
        }
       }
@@ -48,19 +77,58 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Introspection"
+        },
+        "example": {
+         "active": true,
+         "sub": "0123456789abcdef01234567",
+         "client_id": "00000000-0000-4000-8000-000000000002",
+         "client_name": "Planner",
+         "scopes": [
+          "app.rooms.book"
+         ],
+         "sandbox": false,
+         "expires_at": "2026-01-15T11:00:00Z"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_key": {
+          "value": {
+           "code": "invalid_key",
+           "message": "A valid app API key is required",
+           "detail": "A valid app API key is required"
+          }
+         }
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        },
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "token: Field required"
+          }
+         }
         }
        }
       }
@@ -179,19 +247,125 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ApiStudentPage"
+        },
+        "example": {
+         "items": [
+          {
+           "nickname": "testanna",
+           "campus": "Sandbox Campus",
+           "wave": "SANDBOX",
+           "parallel": "core",
+           "tribe": "Sandbox Tribe"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "invalid_query": {
+          "value": {
+           "code": "invalid_query",
+           "message": "Check the search filters",
+           "detail": "Check the search filters"
+          }
+         },
+         "invalid_cursor": {
+          "value": {
+           "code": "invalid_cursor",
+           "message": "Refresh the list.",
+           "detail": "Refresh the list."
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "limit: Input should be a valid integer"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 422 Search Directory Api V1 Directory Get"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "rate_limited": {
+          "value": {
+           "code": "rate_limited",
+           "message": "Please wait a moment.",
+           "detail": "Please wait a moment."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -208,10 +382,72 @@
     "operationId": "my_contacts_api_v1_me_contacts_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ApiContacts"
+        },
+        "example": {
+         "telegram": "test_student",
+         "phone": "+12025550100",
+         "other": [
+          {
+           "label": "Email",
+           "value": "student@example.org"
+          }
+         ],
+         "sharing": {
+          "telegram": "students",
+          "phone": "nobody",
+          "other": "nobody"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -227,10 +463,65 @@
     "operationId": "my_communities_api_v1_me_communities_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Communities"
+        },
+        "example": {
+         "items": [
+          {
+           "id": "sandbox",
+           "title": "Sandbox community"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -246,10 +537,64 @@
     "operationId": "my_card_api_v1_me_card_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/MyCard"
+        },
+        "example": {
+         "card": {
+          "student_id": "00 000 001",
+          "document": "DTST 000001",
+          "issued_at": "2026-01-15T10:00:00Z"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -265,10 +610,63 @@
     "operationId": "my_school_api_v1_me_school_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/SchoolData"
+        },
+        "example": {
+         "campus": "Sandbox Campus",
+         "wave": "SANDBOX",
+         "parallel": "core",
+         "tribe": "Sandbox Tribe"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -284,10 +682,42 @@
     "operationId": "sandbox_students_api_v1_sandbox_students_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/SandboxStudents"
+        },
+        "example": {
+         "items": [
+          {
+           "nickname": "testanna",
+           "campus": "Sandbox Campus",
+           "wave": "SANDBOX",
+           "parallel": "core",
+           "tribe": "Sandbox Tribe"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
        }
       }
      }
@@ -315,19 +745,70 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ApiStudentPage"
+        },
+        "example": {
+         "items": [
+          {
+           "nickname": "testanna",
+           "campus": "Sandbox Campus",
+           "wave": "SANDBOX",
+           "parallel": "core",
+           "tribe": "Sandbox Tribe"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -344,10 +825,65 @@
     "operationId": "sandbox_contacts_api_v1_sandbox_me_contacts_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ApiContacts"
+        },
+        "example": {
+         "telegram": "test_student",
+         "phone": "+12025550100",
+         "other": [
+          {
+           "label": "Email",
+           "value": "student@example.org"
+          }
+         ],
+         "sharing": {
+          "telegram": "students",
+          "phone": "nobody",
+          "other": "nobody"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -363,10 +899,58 @@
     "operationId": "sandbox_communities_api_v1_sandbox_me_communities_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Communities"
+        },
+        "example": {
+         "items": [
+          {
+           "id": "sandbox",
+           "title": "Sandbox community"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -382,10 +966,57 @@
     "operationId": "sandbox_card_api_v1_sandbox_me_card_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/MyCard"
+        },
+        "example": {
+         "card": {
+          "student_id": "00 000 001",
+          "document": "DTST 000001",
+          "issued_at": "2026-01-15T10:00:00Z"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -401,10 +1032,56 @@
     "operationId": "sandbox_school_api_v1_sandbox_me_school_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/SchoolData"
+        },
+        "example": {
+         "campus": "Sandbox Campus",
+         "wave": "SANDBOX",
+         "parallel": "core",
+         "tribe": "Sandbox Tribe"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
        }
       }
      }
@@ -423,7 +1100,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Send"
+        "$ref": "#/components/schemas/web21__app_notifications__Send"
        }
       }
      },
@@ -431,19 +1108,90 @@
     },
     "responses": {
      "202": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/SandboxAccepted"
+        },
+        "example": {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "status": "accepted",
+         "text": "Your room is ready at 12:00"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A sandbox token is required",
+           "detail": "A sandbox token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission contacts:read is required",
+           "detail": "Permission contacts:read is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "template_not_found": {
+          "value": {
+           "code": "template_not_found",
+           "message": "Template not found",
+           "detail": "Template not found"
+          }
+         }
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        },
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Values must exactly match the template schema"
+          }
+         }
         }
        }
       }
@@ -460,10 +1208,90 @@
     "operationId": "v1_list_apps_api_v1_apps_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/App"
+         },
+         "type": "array",
+         "title": "Response 200 V1 List Apps Api V1 Apps Get"
+        },
+        "example": [
+         {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Room Planner",
+          "description": "Books study rooms.",
+          "url": "https://rooms.example.org/",
+          "domain": "rooms.example.org",
+          "redirect_uri": "https://rooms.example.org/callback",
+          "scopes": [
+           "openid",
+           "profile"
+          ],
+          "privacy_url": "https://rooms.example.org/privacy",
+          "tos_url": "https://rooms.example.org/terms",
+          "scope_reasons": {},
+          "client_type": "public",
+          "device_flow": false,
+          "status": "pending",
+          "client_id": "",
+          "test_client_id": "00000000-0000-4000-8000-000000000002",
+          "icon_url": "",
+          "testers": [
+           {
+            "nickname": "testbek",
+            "status": "pending"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        }
        }
       }
      }
@@ -487,19 +1315,117 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/App"
+        },
+        "example": {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "name": "Room Planner",
+         "description": "Books study rooms.",
+         "url": "https://rooms.example.org/",
+         "domain": "rooms.example.org",
+         "redirect_uri": "https://rooms.example.org/callback",
+         "scopes": [
+          "openid",
+          "profile"
+         ],
+         "privacy_url": "https://rooms.example.org/privacy",
+         "tos_url": "https://rooms.example.org/terms",
+         "scope_reasons": {},
+         "client_type": "public",
+         "device_flow": false,
+         "status": "pending",
+         "client_id": "",
+         "test_client_id": "00000000-0000-4000-8000-000000000002",
+         "icon_url": "",
+         "testers": [
+          {
+           "nickname": "testbek",
+           "status": "pending"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        },
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Unknown permission"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        },
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Too many pending requests"
+          }
+         }
         }
        }
       }
@@ -545,19 +1471,118 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/MiniSettings"
+        },
+        "example": {
+         "mini": {
+          "source": "hosted",
+          "url": "",
+          "slug": "rooms",
+          "scopes": [
+           "openid"
+          ],
+          "scope_reasons": {},
+          "status": "draft",
+          "review_reason": "",
+          "hidden": false,
+          "hidden_reason": "",
+          "revision": "00000000000000000000000000000000"
+         },
+         "available_scopes": [
+          {
+           "id": "openid",
+           "title": "Sign-in",
+           "description": "Who you are",
+           "sensitive": false,
+           "locked": true
+          }
+         ],
+         "special_scopes": [],
+         "hosting_domain": "apps.example.org",
+         "hosts_on": "https://rooms.apps.example.org/"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -586,19 +1611,123 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Domains"
+        },
+        "example": {
+         "items": [
+          {
+           "domain": "rooms.example.org",
+           "status": "pending",
+           "txt_name": "_21id.rooms.example.org",
+           "txt_value": "21id-verify=example",
+           "cname_target": "rooms.apps.example.org",
+           "a_records": [
+            "192.0.2.10"
+           ]
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "not_hosted": {
+          "value": {
+           "code": "not_hosted",
+           "message": "Only hosted apps have custom domains",
+           "detail": "Only hosted apps have custom domains"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -635,19 +1764,141 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/DomainView"
+        },
+        "example": {
+         "domain": "rooms.example.org",
+         "status": "pending",
+         "txt_name": "_21id.rooms.example.org",
+         "txt_value": "21id-verify=example",
+         "cname_target": "rooms.apps.example.org",
+         "a_records": [
+          "192.0.2.10"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "not_hosted": {
+          "value": {
+           "code": "not_hosted",
+           "message": "Only hosted apps have custom domains",
+           "detail": "Only hosted apps have custom domains"
+          }
+         },
+         "domain_limit": {
+          "value": {
+           "code": "domain_limit",
+           "message": "Remove a domain first",
+           "detail": "Remove a domain first"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "domain_not_allowed": {
+          "value": {
+           "code": "domain_not_allowed",
+           "message": "This domain cannot be connected",
+           "detail": "This domain cannot be connected"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 422 V1 Add Api V1 Apps  Key  Domains Post"
         }
        }
       }
@@ -685,19 +1936,158 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/DomainView"
+        },
+        "example": {
+         "domain": "rooms.example.org",
+         "status": "pending",
+         "txt_name": "_21id.rooms.example.org",
+         "txt_value": "21id-verify=example",
+         "cname_target": "rooms.apps.example.org",
+         "a_records": [
+          "192.0.2.10"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "domain_not_found": {
+          "value": {
+           "code": "domain_not_found",
+           "message": "Domain not found",
+           "detail": "Domain not found"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 404 V1 Verify Api V1 Apps  Key  Domains  Domain  Verify Post"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "not_hosted": {
+          "value": {
+           "code": "not_hosted",
+           "message": "Only hosted apps have custom domains",
+           "detail": "Only hosted apps have custom domains"
+          }
+         },
+         "domain_taken": {
+          "value": {
+           "code": "domain_taken",
+           "message": "Another app uses this domain",
+           "detail": "Another app uses this domain"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Please wait before trying again."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -737,12 +2127,96 @@
      "204": {
       "description": "Successful Response"
      },
-     "422": {
-      "description": "Validation Error",
+     "401": {
+      "description": "Missing or invalid token",
       "content": {
        "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "domain_not_found": {
+          "value": {
+           "code": "domain_not_found",
+           "message": "Domain not found",
+           "detail": "Domain not found"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 404 V1 Remove Api V1 Apps  Key  Domains  Domain  Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -781,19 +2255,107 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Done. The body is `null`.",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "type": "null"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Only pending requests can be edited"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Unknown permission"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -833,19 +2395,139 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ClientSecret"
+        },
+        "example": {
+         "client_id": "00000000-0000-4000-8000-000000000002",
+         "client_secret": "example-secret-shown-once"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "public_client": {
+          "value": {
+           "code": "public_client",
+           "message": "Public apps have no secret",
+           "detail": "Public apps have no secret"
+          }
+         },
+         "client_unavailable": {
+          "value": {
+           "code": "client_unavailable",
+           "message": "This client is not active yet",
+           "detail": "This client is not active yet"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "428": {
+      "description": "A recent sign-in is required",
+      "content": {
+       "application/json": {
+        "examples": {
+         "recent_sign_in_required": {
+          "value": {
+           "code": "recent_sign_in_required",
+           "message": "Sign in again to continue.",
+           "detail": "Sign in again to continue."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -885,19 +2567,111 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ConsentPreview"
+        },
+        "example": {
+         "app": {
+          "name": "Room Planner",
+          "description": "Books study rooms.",
+          "domain": "rooms.example.org",
+          "icon_url": "",
+          "privacy_url": "https://rooms.example.org/privacy",
+          "tos_url": "https://rooms.example.org/terms",
+          "reviewed": false
+         },
+         "scopes": [
+          {
+           "id": "openid",
+           "title": "Sign-in",
+           "description": "Who you are",
+           "sensitive": false,
+           "locked": true,
+           "reason": ""
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -936,19 +2710,134 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Done. The body is `null`.",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "type": "null"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         },
+         "detail_2": {
+          "value": {
+           "detail": "Choose a different registered student with Telegram"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Testing is disabled"
+          }
+         },
+         "detail_2": {
+          "value": {
+           "detail": "Invitation already sent"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Please wait before trying again."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -977,19 +2866,111 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/TestToken"
+        },
+        "example": {
+         "token": "21test_example",
+         "expires_at": "2026-01-15T11:00:00Z"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Testing is disabled"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1018,19 +2999,116 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Actions"
+        },
+        "example": {
+         "slug": "rooms",
+         "items": [
+          {
+           "id": "app.rooms.book",
+           "name": "book",
+           "titles": {
+            "en": "Book a room",
+            "ru": "Book a room",
+            "uz": "Book a room",
+            "uz_new": "Book a room",
+            "tg": "Book a room"
+           },
+           "descriptions": {
+            "en": "Books a room for you",
+            "ru": "Books a room for you",
+            "uz": "Books a room for you",
+            "uz_new": "Books a room for you",
+            "tg": "Books a room for you"
+           },
+           "sensitive": false,
+           "status": "draft",
+           "created_at": "2026-01-15T10:00:00Z"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1067,19 +3145,198 @@
     },
     "responses": {
      "201": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ActionView"
+        },
+        "example": {
+         "id": "app.rooms.book",
+         "name": "book",
+         "titles": {
+          "en": "Book a room",
+          "ru": "Book a room",
+          "uz": "Book a room",
+          "uz_new": "Book a room",
+          "tg": "Book a room"
+         },
+         "descriptions": {
+          "en": "Books a room for you",
+          "ru": "Books a room for you",
+          "uz": "Books a room for you",
+          "uz_new": "Books a room for you",
+          "tg": "Books a room for you"
+         },
+         "sensitive": false,
+         "status": "draft",
+         "created_at": "2026-01-15T10:00:00Z"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "slug_locked": {
+          "value": {
+           "code": "slug_locked",
+           "message": "The app slug cannot change",
+           "detail": "The app slug cannot change"
+          }
+         },
+         "slug_taken": {
+          "value": {
+           "code": "slug_taken",
+           "message": "This slug is taken",
+           "detail": "This slug is taken"
+          }
+         },
+         "action_exists": {
+          "value": {
+           "code": "action_exists",
+           "message": "This action already exists",
+           "detail": "This action already exists"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Application changed. Reload before editing."
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 409 V1 Declare Api V1 Apps  Key  Actions Post"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "slug_required": {
+          "value": {
+           "code": "slug_required",
+           "message": "Choose an app slug",
+           "detail": "Choose an app slug"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 422 V1 Declare Api V1 Apps  Key  Actions Post"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "too_many_actions": {
+          "value": {
+           "code": "too_many_actions",
+           "message": "Too many actions",
+           "detail": "Too many actions"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1127,19 +3384,172 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/ActionView"
+        },
+        "example": {
+         "id": "app.rooms.book",
+         "name": "book",
+         "titles": {
+          "en": "Book a room",
+          "ru": "Book a room",
+          "uz": "Book a room",
+          "uz_new": "Book a room",
+          "tg": "Book a room"
+         },
+         "descriptions": {
+          "en": "Books a room for you",
+          "ru": "Books a room for you",
+          "uz": "Books a room for you",
+          "uz_new": "Books a room for you",
+          "tg": "Books a room for you"
+         },
+         "sensitive": false,
+         "status": "draft",
+         "created_at": "2026-01-15T10:00:00Z"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "action_not_found": {
+          "value": {
+           "code": "action_not_found",
+           "message": "Action not found",
+           "detail": "Action not found"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 404 V1 Change Api V1 Apps  Key  Actions  Scope  Patch"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "action_withdrawn": {
+          "value": {
+           "code": "action_withdrawn",
+           "message": "Withdrawn. Declare a new name",
+           "detail": "Withdrawn. Declare a new name"
+          }
+         },
+         "action_approved": {
+          "value": {
+           "code": "action_approved",
+           "message": "Approved actions cannot change",
+           "detail": "Approved actions cannot change"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Action changed. Reload before editing."
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 409 V1 Change Api V1 Apps  Key  Actions  Scope  Patch"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1168,19 +3578,100 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Keys"
+        },
+        "example": {
+         "items": [
+          {
+           "id": "00000000-0000-4000-8000-000000000003",
+           "mode": "test",
+           "prefix": "21key_test_AbC123",
+           "created_at": "2026-01-15T10:00:00Z"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1217,19 +3708,154 @@
     },
     "responses": {
      "201": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/NewKeyView"
+        },
+        "example": {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "mode": "test",
+         "prefix": "21key_test_AbC123",
+         "created_at": "2026-01-15T10:00:00Z",
+         "key": "21key_test_AbC123-example"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "428": {
+      "description": "A recent sign-in is required",
+      "content": {
+       "application/json": {
+        "examples": {
+         "recent_sign_in_required": {
+          "value": {
+           "code": "recent_sign_in_required",
+           "message": "Sign in again to continue.",
+           "detail": "Sign in again to continue."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "too_many_keys": {
+          "value": {
+           "code": "too_many_keys",
+           "message": "Revoke an old key first",
+           "detail": "Revoke an old key first"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1270,12 +3896,115 @@
      "204": {
       "description": "Successful Response"
      },
-     "422": {
-      "description": "Validation Error",
+     "401": {
+      "description": "Missing or invalid token",
       "content": {
        "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "key_not_found": {
+          "value": {
+           "code": "key_not_found",
+           "message": "Key not found",
+           "detail": "Key not found"
+          }
+         },
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 404 V1 Revoke Key Api V1 Apps  Key  Keys  Key Id  Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Invalid request",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "428": {
+      "description": "A recent sign-in is required",
+      "content": {
+       "application/json": {
+        "examples": {
+         "recent_sign_in_required": {
+          "value": {
+           "code": "recent_sign_in_required",
+           "message": "Sign in again to continue.",
+           "detail": "Sign in again to continue."
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1304,19 +4033,112 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/NoticeTemplate"
+         },
+         "title": "Response 200 V1 List Templates Api V1 Apps  App Id  Notification Templates Get"
+        },
+        "example": [
+         {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "app_id": "00000000-0000-4000-8000-000000000001",
+          "app_name": "Room Planner",
+          "text": "Your room is ready at {{time}}",
+          "fields": {
+           "time": {
+            "type": "string",
+            "max_length": 200,
+            "minimum": -1000000,
+            "maximum": 1000000
+           }
+          },
+          "status": "pending",
+          "revision": "00000000000000000000000000000000"
+         }
+        ]
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Approved owned application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1353,19 +4175,125 @@
     },
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/NoticeTemplate"
+        },
+        "example": {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "app_id": "00000000-0000-4000-8000-000000000001",
+         "app_name": "Room Planner",
+         "text": "Your room is ready at {{time}}",
+         "fields": {
+          "time": {
+           "type": "string",
+           "max_length": 200,
+           "minimum": -1000000,
+           "maximum": 1000000
+          }
+         },
+         "status": "pending",
+         "revision": "00000000000000000000000000000000"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Approved owned application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "examples": {
+         "too_many_templates": {
+          "value": {
+           "code": "too_many_templates",
+           "message": "Wait for the review first",
+           "detail": "Wait for the review first"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1394,19 +4322,98 @@
     ],
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/MessageLimits"
+        },
+        "example": {
+         "limits": {
+          "per_sender": 10,
+          "per_app": 100,
+          "per_recipient": 3
+         },
+         "used_today": 4
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "examples": {
+         "client_not_allowed": {
+          "value": {
+           "code": "client_not_allowed",
+           "message": "This client may not manage apps",
+           "detail": "This client may not manage apps"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission apps:manage is required",
+           "detail": "Permission apps:manage is required"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Application not found"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "name: Field required"
+          }
+         }
+        },
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1425,7 +4432,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Send"
+        "$ref": "#/components/schemas/web21__app_notifications__Send"
        }
       }
      },
@@ -1433,19 +4440,162 @@
     },
     "responses": {
      "202": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/Accepted"
+        },
+        "example": {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "status": "accepted"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing or invalid token",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "invalid_token": {
+          "value": {
+           "code": "invalid_token",
+           "message": "A valid access token is required",
+           "detail": "A valid access token is required"
+          }
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "app_inactive": {
+          "value": {
+           "code": "app_inactive",
+           "message": "This app is not active",
+           "detail": "This app is not active"
+          }
+         },
+         "insufficient_scope": {
+          "value": {
+           "code": "insufficient_scope",
+           "message": "Permission messages:send is required",
+           "detail": "Permission messages:send is required"
+          }
+         },
+         "sender_paused": {
+          "value": {
+           "code": "sender_paused",
+           "message": "Your messages are paused for review",
+           "detail": "Your messages are paused for review"
+          }
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not found",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "template_not_found": {
+          "value": {
+           "code": "template_not_found",
+           "message": "Approved template not found",
+           "detail": "Approved template not found"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "idempotency_conflict": {
+          "value": {
+           "code": "idempotency_conflict",
+           "message": "Idempotency key already used",
+           "detail": "Idempotency key already used"
+          }
+         },
+         "retry": {
+          "value": {
+           "code": "retry",
+           "message": "Retry with the same idempotency key",
+           "detail": "Retry with the same idempotency key"
+          }
+         }
+        }
        }
       }
      },
      "422": {
-      "description": "Validation Error",
+      "description": "Invalid request",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
+         "$ref": "#/components/schemas/DetailError"
+        },
+        "examples": {
+         "detail_1": {
+          "value": {
+           "detail": "Values must exactly match the template schema"
+          }
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Limit reached",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        },
+        "examples": {
+         "limit_per_sender": {
+          "value": {
+           "code": "limit_per_sender",
+           "message": "Daily message limit reached",
+           "detail": "Daily message limit reached"
+          }
+         },
+         "limit_per_app": {
+          "value": {
+           "code": "limit_per_app",
+           "message": "Daily message limit reached",
+           "detail": "Daily message limit reached"
+          }
+         },
+         "limit_per_recipient": {
+          "value": {
+           "code": "limit_per_recipient",
+           "message": "Daily message limit reached",
+           "detail": "Daily message limit reached"
+          }
+         }
         }
        }
       }
@@ -1462,10 +4612,24 @@
     "operationId": "public_catalogue_api_public_mini_apps_get",
     "responses": {
      "200": {
-      "description": "Successful Response",
+      "description": "Success",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/PublicMiniApps"
+        },
+        "example": {
+         "items": [
+          {
+           "slug": "rooms",
+           "name": "Room Planner",
+           "icon_url": "",
+           "description": "Books study rooms.",
+           "url": "https://rooms.apps.example.org/",
+           "author": "testanna"
+          }
+         ]
+        }
        }
       }
      }
@@ -1485,14 +4649,17 @@
        "$ref": "#/components/schemas/Campus"
       },
       "type": "array",
-      "title": "Items"
+      "title": "Items",
+      "description": "One row per campus"
      },
      "totals": {
-      "$ref": "#/components/schemas/Counts"
+      "$ref": "#/components/schemas/Counts",
+      "description": "All campuses together"
      },
      "updated_at": {
       "type": "string",
-      "title": "Updated At"
+      "title": "Updated At",
+      "description": "When the numbers were collected"
      }
     },
     "type": "object",
@@ -1505,6 +4672,18 @@
    },
    "Campus": {
     "properties": {
+     "participants": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Participants",
+      "description": "School 21 participants; `null` if unknown or too few"
+     },
      "students": {
       "anyOf": [
        {
@@ -1514,7 +4693,8 @@
         "type": "null"
        }
       ],
-      "title": "Students"
+      "title": "Students",
+      "description": "Verified 21ID users; `null` if fewer than 10"
      },
      "new_30d": {
       "anyOf": [
@@ -1525,39 +4705,67 @@
         "type": "null"
        }
       ],
-      "title": "New 30D"
+      "title": "New 30D",
+      "description": "New users in 30 days; `null` if few"
      },
      "apps": {
       "type": "integer",
-      "title": "Apps"
+      "title": "Apps",
+      "description": "Listed mini-apps by local owners"
      },
      "communities": {
       "type": "integer",
-      "title": "Communities"
+      "title": "Communities",
+      "description": "Listed communities"
      },
      "tribes": {
       "type": "integer",
-      "title": "Tribes"
+      "title": "Tribes",
+      "description": "Tribes"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug",
+      "description": "Stable campus name"
      },
      "code": {
-      "type": "string",
-      "title": "Code"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code",
+      "description": "Short code, `null` if unknown"
      },
      "city": {
-      "$ref": "#/components/schemas/City"
+      "$ref": "#/components/schemas/City",
+      "description": "City name per language"
      },
      "country": {
-      "type": "string",
-      "title": "Country"
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Country",
+      "description": "Country name"
      }
     },
     "type": "object",
     "required": [
+     "participants",
      "students",
      "new_30d",
      "apps",
      "communities",
      "tribes",
+     "slug",
      "code",
      "city",
      "country"
@@ -1568,23 +4776,28 @@
     "properties": {
      "en": {
       "type": "string",
-      "title": "En"
+      "title": "En",
+      "description": "English"
      },
      "ru": {
       "type": "string",
-      "title": "Ru"
+      "title": "Ru",
+      "description": "Russian"
      },
      "uz": {
       "type": "string",
-      "title": "Uz"
+      "title": "Uz",
+      "description": "Uzbek, old alphabet"
      },
      "uz_new": {
       "type": "string",
-      "title": "Uz New"
+      "title": "Uz New",
+      "description": "Uzbek, new alphabet"
      },
      "tg": {
       "type": "string",
-      "title": "Tg"
+      "title": "Tg",
+      "description": "Tajik"
      }
     },
     "type": "object",
@@ -1599,6 +4812,18 @@
    },
    "Counts": {
     "properties": {
+     "participants": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Participants",
+      "description": "School 21 participants; `null` if unknown or too few"
+     },
      "students": {
       "anyOf": [
        {
@@ -1608,7 +4833,8 @@
         "type": "null"
        }
       ],
-      "title": "Students"
+      "title": "Students",
+      "description": "Verified 21ID users; `null` if fewer than 10"
      },
      "new_30d": {
       "anyOf": [
@@ -1619,23 +4845,28 @@
         "type": "null"
        }
       ],
-      "title": "New 30D"
+      "title": "New 30D",
+      "description": "New users in 30 days; `null` if few"
      },
      "apps": {
       "type": "integer",
-      "title": "Apps"
+      "title": "Apps",
+      "description": "Listed mini-apps by local owners"
      },
      "communities": {
       "type": "integer",
-      "title": "Communities"
+      "title": "Communities",
+      "description": "Listed communities"
      },
      "tribes": {
       "type": "integer",
-      "title": "Tribes"
+      "title": "Tribes",
+      "description": "Tribes"
      }
     },
     "type": "object",
     "required": [
+     "participants",
      "students",
      "new_30d",
      "apps",
@@ -1660,60 +4891,572 @@
     ],
     "title": "Token"
    },
-   "HTTPValidationError": {
+   "Introspection": {
     "properties": {
-     "detail": {
-      "items": {
-       "$ref": "#/components/schemas/ValidationError"
-      },
-      "type": "array",
-      "title": "Detail"
-     }
-    },
-    "type": "object",
-    "title": "HTTPValidationError"
-   },
-   "ValidationError": {
-    "properties": {
-     "loc": {
-      "items": {
-       "anyOf": [
-        {
+     "active": {
+      "type": "boolean",
+      "title": "Active",
+      "description": "False when the token gives you nothing"
+     },
+     "sub": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sub",
+      "description": "Student id, pairwise in the sandbox"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id",
+      "description": "App that holds the token"
+     },
+     "client_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Name",
+      "description": "Name of that app"
+     },
+     "scopes": {
+      "anyOf": [
+       {
+        "items": {
          "type": "string"
         },
-        {
-         "type": "integer"
-        }
-       ]
-      },
-      "type": "array",
-      "title": "Location"
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scopes",
+      "description": "Your actions it was granted"
      },
-     "msg": {
-      "type": "string",
-      "title": "Message"
+     "sandbox": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sandbox",
+      "description": "True for test tokens"
      },
-     "type": {
-      "type": "string",
-      "title": "Error Type"
-     },
-     "input": {
-      "title": "Input"
-     },
-     "ctx": {
-      "type": "object",
-      "title": "Context"
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At",
+      "description": "When the token expires"
      }
     },
+    "additionalProperties": false,
     "type": "object",
     "required": [
-     "loc",
-     "msg",
-     "type"
+     "active"
     ],
-    "title": "ValidationError"
+    "title": "Introspection"
    },
-   "Send": {
+   "ApiError": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "Stable code to branch on"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "description": "English text for logs"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail",
+      "description": "Same text as `message`"
+     },
+     "scopes": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scopes",
+      "description": "Permissions to ask for, only with `consent_required`"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "detail"
+    ],
+    "title": "ApiError"
+   },
+   "DetailError": {
+    "properties": {
+     "detail": {
+      "type": "string",
+      "title": "Detail",
+      "description": "English text; this error has no code"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "detail"
+    ],
+    "title": "DetailError"
+   },
+   "ApiStudentPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApiStudent"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Students, ordered by nickname"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next",
+      "description": "Pass as `after` to get the next page"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items",
+     "next"
+    ],
+    "title": "ApiStudentPage"
+   },
+   "ApiStudent": {
+    "properties": {
+     "nickname": {
+      "type": "string",
+      "title": "Nickname",
+      "description": "School 21 nickname"
+     },
+     "photo_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Photo Url",
+      "description": "Photo link, valid for 10 minutes"
+     },
+     "campus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campus",
+      "description": "Campus code"
+     },
+     "wave": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wave",
+      "description": "Wave name"
+     },
+     "parallel": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "core",
+         "intensive"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parallel",
+      "description": "Programme the student is in"
+     },
+     "tribe": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tribe",
+      "description": "Tribe name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "nickname",
+     "photo_url",
+     "campus",
+     "wave",
+     "parallel",
+     "tribe"
+    ],
+    "title": "ApiStudent"
+   },
+   "ApiContacts": {
+    "properties": {
+     "telegram": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Telegram",
+      "description": "Telegram username"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone",
+      "description": "Phone number"
+     },
+     "other": {
+      "items": {
+       "$ref": "#/components/schemas/OtherContactView"
+      },
+      "type": "array",
+      "title": "Other",
+      "description": "Other contacts"
+     },
+     "sharing": {
+      "$ref": "#/components/schemas/SharingChoice",
+      "description": "The student's sharing choices"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "telegram",
+     "phone",
+     "other",
+     "sharing"
+    ],
+    "title": "ApiContacts"
+   },
+   "OtherContactView": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label",
+      "description": "Where to reach the student"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value",
+      "description": "Address there"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "label",
+     "value"
+    ],
+    "title": "OtherContactView"
+   },
+   "SharingChoice": {
+    "properties": {
+     "telegram": {
+      "type": "string",
+      "enum": [
+       "students",
+       "nobody"
+      ],
+      "title": "Telegram",
+      "description": "Who sees Telegram"
+     },
+     "phone": {
+      "type": "string",
+      "enum": [
+       "students",
+       "nobody"
+      ],
+      "title": "Phone",
+      "description": "Who sees the phone"
+     },
+     "other": {
+      "type": "string",
+      "enum": [
+       "students",
+       "nobody"
+      ],
+      "title": "Other",
+      "description": "Who sees the rest"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "telegram",
+     "phone",
+     "other"
+    ],
+    "title": "SharingChoice"
+   },
+   "Communities": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApiCommunity"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "The student's communities"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Communities"
+   },
+   "ApiCommunity": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Community id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Chat title"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title"
+    ],
+    "title": "ApiCommunity"
+   },
+   "MyCard": {
+    "properties": {
+     "card": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CardData"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`null` until a card is issued"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "card"
+    ],
+    "title": "MyCard"
+   },
+   "CardData": {
+    "properties": {
+     "student_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Student Id",
+      "description": "Number printed on the card"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document",
+      "description": "Card series and number"
+     },
+     "issued_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issued At",
+      "description": "Issue date"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "student_id",
+     "document",
+     "issued_at"
+    ],
+    "title": "CardData"
+   },
+   "SchoolData": {
+    "properties": {
+     "campus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Campus",
+      "description": "Campus code"
+     },
+     "wave": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wave",
+      "description": "Wave name"
+     },
+     "parallel": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "core",
+         "intensive"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parallel",
+      "description": "Programme the student is in"
+     },
+     "tribe": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tribe",
+      "description": "Tribe name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "campus",
+     "wave",
+     "parallel",
+     "tribe"
+    ],
+    "title": "SchoolData"
+   },
+   "SandboxStudents": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApiStudent"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Synthetic students"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "SandboxStudents"
+   },
+   "web21__app_notifications__Send": {
     "properties": {
      "template_id": {
       "type": "string",
@@ -1761,6 +5504,361 @@
      "idempotency_key"
     ],
     "title": "Send"
+   },
+   "SandboxAccepted": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Message id"
+     },
+     "status": {
+      "type": "string",
+      "const": "accepted",
+      "title": "Status",
+      "description": "Accepted; says nothing about the recipient"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "The rendered message; nothing is sent"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "text"
+    ],
+    "title": "SandboxAccepted"
+   },
+   "App": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "App id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "App name"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description",
+      "description": "What the app does"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "Home page"
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain",
+      "description": "Domain of the callback"
+     },
+     "redirect_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Redirect Uri",
+      "description": "OAuth callback"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes",
+      "description": "Requested permissions"
+     },
+     "privacy_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Privacy Url",
+      "description": "Privacy policy"
+     },
+     "tos_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tos Url",
+      "description": "Terms of service"
+     },
+     "scope_reasons": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Reasons",
+      "description": "Why each permission is needed"
+     },
+     "client_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Type",
+      "description": "`public` or `confidential`"
+     },
+     "device_flow": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Flow",
+      "description": "Device sign-in enabled"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "Prefix of the app's actions"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason",
+      "description": "Reviewer's note"
+     },
+     "hosting": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hosting",
+      "description": "Hosting requested"
+     },
+     "subdomain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subdomain",
+      "description": "Requested subdomain"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "Review state"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id",
+      "description": "Production client, empty at first"
+     },
+     "test_client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Test Client Id",
+      "description": "Sandbox client"
+     },
+     "mini": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AppMini"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Mini-app summary"
+     },
+     "icon_url": {
+      "type": "string",
+      "title": "Icon Url",
+      "description": "Icon path, empty without an icon"
+     },
+     "testers": {
+      "items": {
+       "$ref": "#/components/schemas/Tester"
+      },
+      "type": "array",
+      "title": "Testers",
+      "description": "Sandbox testers"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "scopes",
+     "status",
+     "icon_url",
+     "testers"
+    ],
+    "title": "App"
+   },
+   "AppMini": {
+    "properties": {
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source",
+      "description": "`external` or `hosted`"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "Address of an external app"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "Short name"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status",
+      "description": "Review state"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "source",
+     "url",
+     "slug",
+     "status"
+    ],
+    "title": "AppMini"
+   },
+   "Tester": {
+    "properties": {
+     "nickname": {
+      "type": "string",
+      "title": "Nickname",
+      "description": "Invited student"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "`pending`, `accepted`, `expired` or other"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "nickname",
+     "status"
+    ],
+    "title": "Tester"
    },
    "Application-Input": {
     "properties": {
@@ -1857,6 +5955,382 @@
     ],
     "title": "Application"
    },
+   "MiniSettings": {
+    "properties": {
+     "mini": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mini"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`null` until the app has mini settings"
+     },
+     "available_scopes": {
+      "items": {
+       "$ref": "#/components/schemas/ScopeChoice"
+      },
+      "type": "array",
+      "title": "Available Scopes",
+      "description": "What can be requested"
+     },
+     "special_scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Special Scopes",
+      "description": "Granted by an administrator"
+     },
+     "hosting_domain": {
+      "type": "string",
+      "title": "Hosting Domain",
+      "description": "Domain of hosted apps"
+     },
+     "hosts_on": {
+      "type": "string",
+      "title": "Hosts On",
+      "description": "Address of this app, empty before setup"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "mini",
+     "available_scopes",
+     "special_scopes",
+     "hosting_domain",
+     "hosts_on"
+    ],
+    "title": "MiniSettings"
+   },
+   "Mini": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "`external` or `hosted`"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "Address of an external app"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug",
+      "description": "Short name"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes",
+      "description": "Permissions of the mini-app"
+     },
+     "scope_reasons": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Reasons",
+      "description": "Why each is needed"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MiniChange"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Edit that awaits review"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "Review state"
+     },
+     "review_reason": {
+      "type": "string",
+      "title": "Review Reason",
+      "description": "Reviewer's note"
+     },
+     "hidden": {
+      "type": "boolean",
+      "title": "Hidden",
+      "description": "Removed from the catalogue"
+     },
+     "hidden_reason": {
+      "type": "string",
+      "title": "Hidden Reason",
+      "description": "Why it was removed"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position",
+      "description": "Place in the catalogue"
+     },
+     "revision": {
+      "type": "string",
+      "title": "Revision",
+      "description": "Names the live content"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "source",
+     "url",
+     "slug",
+     "scopes",
+     "scope_reasons",
+     "change",
+     "status",
+     "review_reason",
+     "hidden",
+     "hidden_reason",
+     "position",
+     "revision"
+    ],
+    "title": "Mini"
+   },
+   "MiniChange": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "`external` or `hosted`"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url",
+      "description": "Address of an external app"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug",
+      "description": "Short name"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes",
+      "description": "Permissions of the mini-app"
+     },
+     "scope_reasons": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Reasons",
+      "description": "Why each is needed"
+     },
+     "revision": {
+      "type": "string",
+      "title": "Revision",
+      "description": "Names the content under review"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "source",
+     "url",
+     "slug",
+     "scopes",
+     "scope_reasons",
+     "revision"
+    ],
+    "title": "MiniChange"
+   },
+   "ScopeChoice": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Permission id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Title in the chosen language"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What it allows"
+     },
+     "sensitive": {
+      "type": "boolean",
+      "title": "Sensitive",
+      "description": "Highlighted on the consent screen"
+     },
+     "locked": {
+      "type": "boolean",
+      "title": "Locked",
+      "description": "Cannot be declined"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "sensitive",
+     "locked"
+    ],
+    "title": "ScopeChoice"
+   },
+   "Domains": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/DomainView"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Domains of the app"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Domains"
+   },
+   "DomainView": {
+    "properties": {
+     "domain": {
+      "type": "string",
+      "title": "Domain",
+      "description": "Custom domain"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "`pending`, `verified` or `failing`"
+     },
+     "txt_name": {
+      "type": "string",
+      "title": "Txt Name",
+      "description": "TXT record to create"
+     },
+     "txt_value": {
+      "type": "string",
+      "title": "Txt Value",
+      "description": "Its value"
+     },
+     "cname_target": {
+      "type": "string",
+      "title": "Cname Target",
+      "description": "Target of a CNAME record"
+     },
+     "a_records": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "A Records",
+      "description": "Addresses for A records"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error",
+      "description": "Result of the last check"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At",
+      "description": "Last DNS check"
+     },
+     "verified_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verified At",
+      "description": "Last successful check"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "domain",
+     "status",
+     "txt_name",
+     "txt_value",
+     "cname_target",
+     "a_records",
+     "error",
+     "checked_at",
+     "verified_at"
+    ],
+    "title": "DomainView"
+   },
    "Domain": {
     "properties": {
      "domain": {
@@ -1891,6 +6365,179 @@
     ],
     "title": "SecretRequest"
    },
+   "ClientSecret": {
+    "properties": {
+     "client_id": {
+      "type": "string",
+      "title": "Client Id",
+      "description": "Client the secret belongs to"
+     },
+     "client_secret": {
+      "type": "string",
+      "title": "Client Secret",
+      "description": "Shown only in this answer"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "client_id",
+     "client_secret"
+    ],
+    "title": "ClientSecret"
+   },
+   "ConsentPreview": {
+    "properties": {
+     "app": {
+      "$ref": "#/components/schemas/PreviewApp",
+      "description": "App as the student sees it"
+     },
+     "scopes": {
+      "items": {
+       "$ref": "#/components/schemas/PreviewScope"
+      },
+      "type": "array",
+      "title": "Scopes",
+      "description": "Requested permissions"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "app",
+     "scopes"
+    ],
+    "title": "ConsentPreview"
+   },
+   "PreviewApp": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "App name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What the app does"
+     },
+     "domain": {
+      "type": "string",
+      "title": "Domain",
+      "description": "Domain of the callback"
+     },
+     "icon_url": {
+      "type": "string",
+      "title": "Icon Url",
+      "description": "Icon path, empty without an icon"
+     },
+     "privacy_url": {
+      "type": "string",
+      "title": "Privacy Url",
+      "description": "Privacy policy"
+     },
+     "tos_url": {
+      "type": "string",
+      "title": "Tos Url",
+      "description": "Terms of service"
+     },
+     "reviewed": {
+      "type": "boolean",
+      "title": "Reviewed",
+      "description": "Code reviewed by an operator"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "domain",
+     "icon_url",
+     "privacy_url",
+     "tos_url",
+     "reviewed"
+    ],
+    "title": "PreviewApp"
+   },
+   "PreviewScope": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Permission id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Title in the chosen language"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What it allows"
+     },
+     "sensitive": {
+      "type": "boolean",
+      "title": "Sensitive",
+      "description": "Highlighted on the consent screen"
+     },
+     "locked": {
+      "type": "boolean",
+      "title": "Locked",
+      "description": "Cannot be declined"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason",
+      "description": "The app's explanation"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Provider"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Set for another app's action"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "sensitive",
+     "locked",
+     "reason",
+     "provider"
+    ],
+    "title": "PreviewScope"
+   },
+   "Provider": {
+    "properties": {
+     "app_id": {
+      "type": "string",
+      "title": "App Id",
+      "description": "App that owns the action"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "Its name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "app_id",
+     "name"
+    ],
+    "title": "Provider"
+   },
    "Nickname": {
     "properties": {
      "nickname": {
@@ -1904,6 +6551,189 @@
      "nickname"
     ],
     "title": "Nickname"
+   },
+   "TestToken": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "Sandbox token, shown only here"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At",
+      "description": "One hour after creation"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "token",
+     "expires_at"
+    ],
+    "title": "TestToken"
+   },
+   "Actions": {
+    "properties": {
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug",
+      "description": "The app's action prefix"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ActionView"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Declared actions"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "slug",
+     "items"
+    ],
+    "title": "Actions"
+   },
+   "ActionView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Permission id other apps request"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "Action name"
+     },
+     "titles": {
+      "$ref": "#/components/schemas/Localized",
+      "description": "Consent titles"
+     },
+     "descriptions": {
+      "$ref": "#/components/schemas/Localized",
+      "description": "Consent descriptions"
+     },
+     "sensitive": {
+      "type": "boolean",
+      "title": "Sensitive",
+      "description": "Highlighted on the consent screen"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "`draft`, `pending`, `approved` or `rejected`"
+     },
+     "withdrawn_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Withdrawn At",
+      "description": "Set when withdrawn"
+     },
+     "review_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Reason",
+      "description": "Reviewer's note"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At",
+      "description": "Declared at"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At",
+      "description": "Decided at"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "titles",
+     "descriptions",
+     "sensitive",
+     "status",
+     "withdrawn_at",
+     "review_reason",
+     "created_at",
+     "reviewed_at"
+    ],
+    "title": "ActionView"
+   },
+   "Localized": {
+    "properties": {
+     "en": {
+      "type": "string",
+      "title": "En",
+      "description": "English"
+     },
+     "ru": {
+      "type": "string",
+      "title": "Ru",
+      "description": "Russian"
+     },
+     "uz": {
+      "type": "string",
+      "title": "Uz",
+      "description": "Uzbek, old alphabet"
+     },
+     "uz_new": {
+      "type": "string",
+      "title": "Uz New",
+      "description": "Uzbek, new alphabet"
+     },
+     "tg": {
+      "type": "string",
+      "title": "Tg",
+      "description": "Tajik"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "en",
+     "ru",
+     "uz",
+     "uz_new",
+     "tg"
+    ],
+    "title": "Localized"
    },
    "Create": {
     "properties": {
@@ -2076,6 +6906,90 @@
     "type": "object",
     "title": "Change"
    },
+   "Keys": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/KeyView"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Newest first"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Keys"
+   },
+   "KeyView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Key id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "live",
+       "test"
+      ],
+      "title": "Mode",
+      "description": "Which tokens it sees"
+     },
+     "prefix": {
+      "type": "string",
+      "title": "Prefix",
+      "description": "First characters of the key"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At",
+      "description": "Created at"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At",
+      "description": "Last request with it"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At",
+      "description": "Set once revoked"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "mode",
+     "prefix",
+     "created_at",
+     "last_used_at",
+     "revoked_at"
+    ],
+    "title": "KeyView"
+   },
    "NewKey": {
     "properties": {
      "mode": {
@@ -2093,6 +7007,177 @@
      "mode"
     ],
     "title": "NewKey"
+   },
+   "NewKeyView": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Key id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "live",
+       "test"
+      ],
+      "title": "Mode",
+      "description": "Which tokens it sees"
+     },
+     "prefix": {
+      "type": "string",
+      "title": "Prefix",
+      "description": "First characters of the key"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At",
+      "description": "Created at"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At",
+      "description": "Last request with it"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At",
+      "description": "Set once revoked"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "The secret, shown only in this answer"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "mode",
+     "prefix",
+     "created_at",
+     "last_used_at",
+     "revoked_at",
+     "key"
+    ],
+    "title": "NewKeyView"
+   },
+   "NoticeTemplate": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Template id"
+     },
+     "app_id": {
+      "type": "string",
+      "title": "App Id",
+      "description": "App id"
+     },
+     "app_name": {
+      "type": "string",
+      "title": "App Name",
+      "description": "App name"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text",
+      "description": "Text with `{{name}}` placeholders"
+     },
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/NoticeField"
+      },
+      "type": "object",
+      "title": "Fields",
+      "description": "One rule per placeholder"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected",
+       "revoked"
+      ],
+      "title": "Status",
+      "description": "Review state"
+     },
+     "revision": {
+      "type": "string",
+      "title": "Revision",
+      "description": "Names the reviewed content"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "app_id",
+     "app_name",
+     "text",
+     "fields",
+     "status",
+     "revision"
+    ],
+    "title": "NoticeTemplate"
+   },
+   "NoticeField": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "string",
+       "integer",
+       "number",
+       "boolean"
+      ],
+      "title": "Type",
+      "description": "Type of the value"
+     },
+     "max_length": {
+      "type": "integer",
+      "title": "Max Length",
+      "description": "Longest string"
+     },
+     "minimum": {
+      "type": "number",
+      "title": "Minimum",
+      "description": "Smallest number"
+     },
+     "maximum": {
+      "type": "number",
+      "title": "Maximum",
+      "description": "Largest number"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "type",
+     "max_length",
+     "minimum",
+     "maximum"
+    ],
+    "title": "NoticeField"
    },
    "TemplateCreate": {
     "properties": {
@@ -2159,6 +7244,145 @@
      "type"
     ],
     "title": "Scalar"
+   },
+   "MessageLimits": {
+    "properties": {
+     "limits": {
+      "$ref": "#/components/schemas/Limits",
+      "description": "Daily limits"
+     },
+     "used_today": {
+      "type": "integer",
+      "title": "Used Today",
+      "description": "Messages of this app today"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "limits",
+     "used_today"
+    ],
+    "title": "MessageLimits"
+   },
+   "Limits": {
+    "properties": {
+     "per_sender": {
+      "type": "integer",
+      "title": "Per Sender",
+      "description": "Messages a student may send a day"
+     },
+     "per_app": {
+      "type": "integer",
+      "title": "Per App",
+      "description": "Messages of the whole app a day"
+     },
+     "per_recipient": {
+      "type": "integer",
+      "title": "Per Recipient",
+      "description": "Messages one student may get a day"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "per_sender",
+     "per_app",
+     "per_recipient"
+    ],
+    "title": "Limits"
+   },
+   "Accepted": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Message id"
+     },
+     "status": {
+      "type": "string",
+      "const": "accepted",
+      "title": "Status",
+      "description": "Accepted; says nothing about the recipient"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "status"
+    ],
+    "title": "Accepted"
+   },
+   "PublicMiniApps": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PublicMiniApp"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Listed mini-apps"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "PublicMiniApps"
+   },
+   "PublicMiniApp": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "title": "Slug",
+      "description": "Short name"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "App name"
+     },
+     "icon_url": {
+      "type": "string",
+      "title": "Icon Url",
+      "description": "Icon address, empty without an icon"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What the app does"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url",
+      "description": "Where the app is served"
+     },
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author",
+      "description": "Owner's nickname, if their profile is public"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "icon_url",
+     "description",
+     "url",
+     "author"
+    ],
+    "title": "PublicMiniApp"
    }
   }
  }
