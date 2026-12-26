@@ -1,0 +1,2165 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "21ID API",
+  "version": "0.1.0"
+ },
+ "servers": [
+  {
+   "url": "https://app.21id.uz"
+  }
+ ],
+ "paths": {
+  "/api/public/campuses": {
+   "get": {
+    "summary": "Campuses",
+    "operationId": "campuses_api_public_campuses_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Campuses"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "public"
+    ]
+   }
+  },
+  "/api/v1/actions/introspect": {
+   "post": {
+    "summary": "Introspect Actions",
+    "description": "A provider learns only about its own actions on a token, never anything else.",
+    "operationId": "introspect_actions_api_v1_actions_introspect_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Token"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/directory": {
+   "get": {
+    "summary": "Search Directory",
+    "operationId": "search_directory_api_v1_directory_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Q"
+      }
+     },
+     {
+      "name": "campus",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Campus"
+      }
+     },
+     {
+      "name": "wave",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Wave"
+      }
+     },
+     {
+      "name": "tribe",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Tribe"
+      }
+     },
+     {
+      "name": "parallel",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Parallel"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 20,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/me/contacts": {
+   "get": {
+    "summary": "My Contacts",
+    "operationId": "my_contacts_api_v1_me_contacts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/me/communities": {
+   "get": {
+    "summary": "My Communities",
+    "operationId": "my_communities_api_v1_me_communities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/me/card": {
+   "get": {
+    "summary": "My Card",
+    "operationId": "my_card_api_v1_me_card_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/me/school": {
+   "get": {
+    "summary": "My School",
+    "operationId": "my_school_api_v1_me_school_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/v1/sandbox/students": {
+   "get": {
+    "summary": "Sandbox Students",
+    "operationId": "sandbox_students_api_v1_sandbox_students_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/directory": {
+   "get": {
+    "summary": "Sandbox Directory",
+    "operationId": "sandbox_directory_api_v1_sandbox_directory_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/me/contacts": {
+   "get": {
+    "summary": "Sandbox Contacts",
+    "operationId": "sandbox_contacts_api_v1_sandbox_me_contacts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/me/communities": {
+   "get": {
+    "summary": "Sandbox Communities",
+    "operationId": "sandbox_communities_api_v1_sandbox_me_communities_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/me/card": {
+   "get": {
+    "summary": "Sandbox Card",
+    "operationId": "sandbox_card_api_v1_sandbox_me_card_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/me/school": {
+   "get": {
+    "summary": "Sandbox School",
+    "operationId": "sandbox_school_api_v1_sandbox_me_school_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/sandbox/messages": {
+   "post": {
+    "summary": "Sandbox Message",
+    "description": "Check a template and its values. Nothing is delivered or counted.",
+    "operationId": "sandbox_message_api_v1_sandbox_messages_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Send"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "sandbox"
+    ]
+   }
+  },
+  "/api/v1/apps": {
+   "get": {
+    "summary": "V1 List Apps",
+    "operationId": "v1_list_apps_api_v1_apps_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   },
+   "post": {
+    "summary": "V1 Create",
+    "operationId": "v1_create_api_v1_apps_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Application-Input"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/mini": {
+   "get": {
+    "summary": "V1 Get Settings",
+    "operationId": "v1_get_settings_api_v1_apps__key__mini_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "en",
+        "ru",
+        "uz",
+        "uz_new",
+        "tg"
+       ],
+       "type": "string",
+       "default": "en",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/domains": {
+   "get": {
+    "summary": "V1 List Domains",
+    "operationId": "v1_list_domains_api_v1_apps__key__domains_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   },
+   "post": {
+    "summary": "V1 Add",
+    "operationId": "v1_add_api_v1_apps__key__domains_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Domain"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/domains/{domain}/verify": {
+   "post": {
+    "summary": "V1 Verify",
+    "operationId": "v1_verify_api_v1_apps__key__domains__domain__verify_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "domain",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/domains/{domain}": {
+   "delete": {
+    "summary": "V1 Remove",
+    "operationId": "v1_remove_api_v1_apps__key__domains__domain__delete",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "domain",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}": {
+   "put": {
+    "summary": "V1 Edit",
+    "operationId": "v1_edit_api_v1_apps__key__put",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Application-Input"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/secret": {
+   "post": {
+    "summary": "V1 Rotate Secret",
+    "description": "Set a new client secret. It is returned once and never stored here.",
+    "operationId": "v1_rotate_secret_api_v1_apps__key__secret_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SecretRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/consent-preview": {
+   "get": {
+    "summary": "V1 Consent Preview",
+    "description": "What the consent screen will show for this app.",
+    "operationId": "v1_consent_preview_api_v1_apps__key__consent_preview_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "en",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/testers": {
+   "post": {
+    "summary": "V1 Invite",
+    "operationId": "v1_invite_api_v1_apps__key__testers_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Nickname"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/test-token": {
+   "post": {
+    "summary": "V1 Token",
+    "operationId": "v1_token_api_v1_apps__key__test_token_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/actions": {
+   "get": {
+    "summary": "V1 List Actions",
+    "operationId": "v1_list_actions_api_v1_apps__key__actions_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   },
+   "post": {
+    "summary": "V1 Declare",
+    "operationId": "v1_declare_api_v1_apps__key__actions_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Create"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/actions/{scope}": {
+   "patch": {
+    "summary": "V1 Change",
+    "operationId": "v1_change_api_v1_apps__key__actions__scope__patch",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Scope"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/web21__app_actions__Change"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/keys": {
+   "get": {
+    "summary": "V1 List Keys",
+    "operationId": "v1_list_keys_api_v1_apps__key__keys_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   },
+   "post": {
+    "summary": "V1 Create Key",
+    "operationId": "v1_create_key_api_v1_apps__key__keys_post",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewKey"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/keys/{key_id}": {
+   "delete": {
+    "summary": "V1 Revoke Key",
+    "operationId": "v1_revoke_key_api_v1_apps__key__keys__key_id__delete",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     },
+     {
+      "name": "key_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{app_id}/notification-templates": {
+   "get": {
+    "summary": "V1 List Templates",
+    "operationId": "v1_list_templates_api_v1_apps__app_id__notification_templates_get",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   },
+   "post": {
+    "summary": "V1 Submit",
+    "operationId": "v1_submit_api_v1_apps__app_id__notification_templates_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TemplateCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/apps/{key}/message-limits": {
+   "get": {
+    "summary": "V1 Limits",
+    "operationId": "v1_limits_api_v1_apps__key__message_limits_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "apps"
+    ]
+   }
+  },
+  "/api/v1/messages": {
+   "post": {
+    "summary": "Send",
+    "operationId": "send_api_v1_messages_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Send"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "student-data"
+    ]
+   }
+  },
+  "/api/public/mini-apps": {
+   "get": {
+    "summary": "Public Catalogue",
+    "operationId": "public_catalogue_api_public_mini_apps_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "tags": [
+     "public"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Campuses": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Campus"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "totals": {
+      "$ref": "#/components/schemas/Counts"
+     },
+     "updated_at": {
+      "type": "string",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "totals",
+     "updated_at"
+    ],
+    "title": "Campuses"
+   },
+   "Campus": {
+    "properties": {
+     "students": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Students"
+     },
+     "new_30d": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New 30D"
+     },
+     "apps": {
+      "type": "integer",
+      "title": "Apps"
+     },
+     "communities": {
+      "type": "integer",
+      "title": "Communities"
+     },
+     "tribes": {
+      "type": "integer",
+      "title": "Tribes"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "city": {
+      "$ref": "#/components/schemas/City"
+     },
+     "country": {
+      "type": "string",
+      "title": "Country"
+     }
+    },
+    "type": "object",
+    "required": [
+     "students",
+     "new_30d",
+     "apps",
+     "communities",
+     "tribes",
+     "code",
+     "city",
+     "country"
+    ],
+    "title": "Campus"
+   },
+   "City": {
+    "properties": {
+     "en": {
+      "type": "string",
+      "title": "En"
+     },
+     "ru": {
+      "type": "string",
+      "title": "Ru"
+     },
+     "uz": {
+      "type": "string",
+      "title": "Uz"
+     },
+     "uz_new": {
+      "type": "string",
+      "title": "Uz New"
+     },
+     "tg": {
+      "type": "string",
+      "title": "Tg"
+     }
+    },
+    "type": "object",
+    "required": [
+     "en",
+     "ru",
+     "uz",
+     "uz_new",
+     "tg"
+    ],
+    "title": "City"
+   },
+   "Counts": {
+    "properties": {
+     "students": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Students"
+     },
+     "new_30d": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "New 30D"
+     },
+     "apps": {
+      "type": "integer",
+      "title": "Apps"
+     },
+     "communities": {
+      "type": "integer",
+      "title": "Communities"
+     },
+     "tribes": {
+      "type": "integer",
+      "title": "Tribes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "students",
+     "new_30d",
+     "apps",
+     "communities",
+     "tribes"
+    ],
+    "title": "Counts"
+   },
+   "Token": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 8192,
+      "minLength": 1,
+      "title": "Token"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "Token"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "Send": {
+    "properties": {
+     "template_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Template Id"
+     },
+     "recipient": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+      "title": "Recipient"
+     },
+     "values": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "number"
+        },
+        {
+         "type": "boolean"
+        }
+       ]
+      },
+      "type": "object",
+      "maxProperties": 30,
+      "title": "Values"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Idempotency Key"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "template_id",
+     "recipient",
+     "values",
+     "idempotency_key"
+    ],
+    "title": "Send"
+   },
+   "Application-Input": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Url"
+     },
+     "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "title": "Domain"
+     },
+     "redirect_uri": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Redirect Uri"
+     },
+     "privacy_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Privacy Url"
+     },
+     "tos_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Tos Url"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Scopes"
+     },
+     "scope_reasons": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 32,
+      "title": "Scope Reasons"
+     },
+     "client_type": {
+      "type": "string",
+      "enum": [
+       "public",
+       "confidential"
+      ],
+      "title": "Client Type",
+      "default": "public"
+     },
+     "device_flow": {
+      "type": "boolean",
+      "title": "Device Flow",
+      "default": false
+     },
+     "hosting": {
+      "type": "boolean",
+      "title": "Hosting",
+      "default": false
+     },
+     "subdomain": {
+      "type": "string",
+      "title": "Subdomain",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "url",
+     "domain",
+     "redirect_uri",
+     "privacy_url",
+     "tos_url",
+     "scopes"
+    ],
+    "title": "Application"
+   },
+   "Domain": {
+    "properties": {
+     "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "minLength": 1,
+      "title": "Domain"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "domain"
+    ],
+    "title": "Domain"
+   },
+   "SecretRequest": {
+    "properties": {
+     "environment": {
+      "type": "string",
+      "enum": [
+       "test",
+       "production"
+      ],
+      "title": "Environment"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "environment"
+    ],
+    "title": "SecretRequest"
+   },
+   "Nickname": {
+    "properties": {
+     "nickname": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]{1,8}$",
+      "title": "Nickname"
+     }
+    },
+    "type": "object",
+    "required": [
+     "nickname"
+    ],
+    "title": "Nickname"
+   },
+   "Create": {
+    "properties": {
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{2,32}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{2,32}$",
+      "title": "Name"
+     },
+     "titles": {
+      "$ref": "#/components/schemas/Titles"
+     },
+     "descriptions": {
+      "$ref": "#/components/schemas/Descriptions"
+     },
+     "sensitive": {
+      "type": "boolean",
+      "title": "Sensitive",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "titles",
+     "descriptions"
+    ],
+    "title": "Create"
+   },
+   "Titles": {
+    "properties": {
+     "en": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "En"
+     },
+     "ru": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Ru"
+     },
+     "uz": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Uz"
+     },
+     "uz_new": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Uz New"
+     },
+     "tg": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Tg"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "en",
+     "ru",
+     "uz",
+     "uz_new",
+     "tg"
+    ],
+    "title": "Titles"
+   },
+   "Descriptions": {
+    "properties": {
+     "en": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "En"
+     },
+     "ru": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Ru"
+     },
+     "uz": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Uz"
+     },
+     "uz_new": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Uz New"
+     },
+     "tg": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Tg"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "en",
+     "ru",
+     "uz",
+     "uz_new",
+     "tg"
+    ],
+    "title": "Descriptions"
+   },
+   "web21__app_actions__Change": {
+    "properties": {
+     "titles": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Titles"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "descriptions": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Descriptions"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "sensitive": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sensitive"
+     },
+     "submit": {
+      "type": "boolean",
+      "title": "Submit",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "Change"
+   },
+   "NewKey": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "live",
+       "test"
+      ],
+      "title": "Mode"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "mode"
+    ],
+    "title": "NewKey"
+   },
+   "TemplateCreate": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 3000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Scalar"
+      },
+      "type": "object",
+      "maxProperties": 30,
+      "title": "Fields"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "text",
+     "fields"
+    ],
+    "title": "TemplateCreate"
+   },
+   "Scalar": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "string",
+       "integer",
+       "number",
+       "boolean"
+      ],
+      "title": "Type"
+     },
+     "max_length": {
+      "type": "integer",
+      "maximum": 1000,
+      "minimum": 1,
+      "title": "Max Length",
+      "default": 200
+     },
+     "minimum": {
+      "type": "number",
+      "maximum": 1000000,
+      "minimum": -1000000,
+      "title": "Minimum",
+      "default": -1000000
+     },
+     "maximum": {
+      "type": "number",
+      "maximum": 1000000,
+      "minimum": -1000000,
+      "title": "Maximum",
+      "default": 1000000
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "Scalar"
+   }
+  }
+ }
+}
