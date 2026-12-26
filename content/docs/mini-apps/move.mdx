@@ -1,0 +1,185 @@
+---
+title: "Move your app to 21ID hosting"
+description: "From your own server or another host: files, server, database, secrets, packages, domains and rollback."
+---
+
+21ID hosting serves static files from `<slug>.21app.uz` and runs one optional Bun server with a private SQLite database and a key-value store. Check that your app fits before you move it.
+
+## What has to fit [#fit]
+
+| Your app today | On 21ID hosting |
+| --- | --- |
+| Static site or single-page app | Works: put the built files in the `public` folder |
+| Server-rendered pages | Only `/api/*` and schedules reach your server. Render pages in the browser |
+| Node, Python, Go or another server | Rewrite it as one Bun `fetch` handler in TypeScript or JavaScript |
+| WebSockets, server-sent events, streaming | Not supported: a response is collected in full before it is sent. Poll instead |
+| Files written to disk | Only 16 MB in `/tmp`, lost on restart. Keep data in `db` or `kv` |
+| Background workers | The server stops after 5 idle minutes. Use [schedules](/en/mini-apps/data#schedules) |
+| Postgres, MySQL, Redis | Move to SQLite and KV, or keep them and call their HTTPS API: outbound HTTP(S) to public addresses works, other protocols do not |
+
+All [limits](#limits) are listed below.
+
+## Order of work [#order]
+
+1. In a new folder run `21id init my-app`, then copy your code into it. `21id init` never overwrites files.
+2. Make it run with `21id dev`: a local portal, a made-up student, a real database.
+3. In the portal, open mini-app settings, choose *21ID hosting* and pick a slug.
+4. `21id login`, `21id link`, set the secrets, `21id deploy`.
+5. Import the data, check the app at `<slug>.21app.uz`, then move your domain.
+
+If your mini-app with an external URL is already approved, the switch to hosting is reviewed like any edit. The old address keeps serving until then, and you can deploy only after approval. So finish step 2 first, deploy and import as soon as it is approved, and expect a short gap.
+
+## Files [#files]
+
+```text
+my-app/
+  21id.json        slug, app id, static folder, server entry, schedules
+  public/          static files: index.html and everything it loads
+  src/server.ts    the server, bundled into one file
+  vendor/21id-app  the SDK (commit it)
+  .env             secrets for `21id dev` only, never deployed
+```
+
+Without a `build` command the CLI compiles each HTML file in `public` and the scripts and styles it references. If you use a framework, set your own build and publish its output:
+
+```json
+{ "slug": "my-app", "public": "dist", "server": "src/server.ts", "build": "bun run build" }
+```
+
+A request for a path without a file gets `index.html`, so client-side routes keep working.
+
+## Server handler [#server]
+
+Export an object with `fetch`. There is no port to listen on, and the request path keeps its `/api/` prefix. A route from Express such as `app.get("/api/scores", …)` becomes:
+
+```ts
+import { db, handleSession, session } from "@21id/app/server";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const signIn = await handleSession(request);
+    if (signIn) return signIn;
+
+    const me = await session(request);
+    if (!me) return Response.json({ error: "Sign in first" }, { status: 401 });
+
+    const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/api/scores") {
+      const { rows } = await db.query("SELECT points FROM scores WHERE sub = ?", [me.user.sub]);
+      return Response.json({ rows });
+    }
+    return new Response("Not found", { status: 404 });
+  },
+};
+```
+
+In the page, sign in with `connect()` from `@21id/app/client` and call your API only with its `app.fetch`. Do not rely on cookies: inside 21ID your page runs in a frame.
+
+## Verifying launch data [#launch]
+
+On hosting, `handleSession` and `session` verify launch data for you: delete your own signature check, token exchange and session store. If part of your app stays on your own server, keep [verifying launch data there](/en/mini-apps/verify).
+
+Your old user ids mean nothing to 21ID. `me.user.sub` is the stable id of the student; `me.user.nickname` is their School 21 login, which you can use once to find an old account and save its `sub`.
+
+## Database to SQLite [#database]
+
+The schema lives in `db.migrate`: each id runs once, in order.
+
+```ts
+await db.migrate([
+  { id: "001_scores", sql: "CREATE TABLE scores (sub TEXT, login TEXT PRIMARY KEY, points INTEGER NOT NULL)" },
+]);
+```
+
+SQLite differences to check: there is no date or boolean type (store numbers), `SERIAL` becomes `INTEGER PRIMARY KEY`, and `$1` parameters become `?`.
+
+The database cannot be uploaded as a file. Load the rows through a temporary route protected by a secret:
+
+```ts
+// Before the session check. Remove the route and the secret after the import.
+if (request.method === "POST" && new URL(request.url).pathname === "/api/import") {
+  if (request.headers.get("x-import-token") !== secrets.require("IMPORT_TOKEN"))
+    return new Response("Forbidden", { status: 403 });
+  await migrate(); // your db.migrate call
+  const rows = (await request.json()) as { login: string; points: number }[];
+  await db.batch(rows.map((row) => ({
+    sql: "INSERT OR REPLACE INTO scores (login, points) VALUES (?, ?)",
+    params: [row.login, row.points],
+  })));
+  return Response.json({ imported: rows.length });
+}
+```
+
+Export the old table to a JSON array and send it from your computer in parts of 100 rows:
+
+```js
+// import.mjs: node import.mjs scores.json
+import { readFileSync } from "node:fs";
+
+const rows = JSON.parse(readFileSync(process.argv[2], "utf8"));
+for (let i = 0; i < rows.length; i += 100) {
+  const response = await fetch("https://my-app.21app.uz/api/import", {
+    method: "POST",
+    headers: { "x-import-token": process.env.IMPORT_TOKEN },
+    body: JSON.stringify(rows.slice(i, i + 100)),
+  });
+  if (!response.ok) throw new Error(`rows from ${i}: ${response.status}`);
+  await new Promise((done) => setTimeout(done, 1100)); // at most 60 requests a minute
+}
+```
+
+## Cache and Redis to KV [#kv]
+
+`kv.set(key, value, { ttl })`, `kv.get`, `kv.delete` and `kv.list({ prefix })` cover plain keys with a lifetime. Values are JSON. There are no lists, sets or atomic counters: keep those in SQLite. See [KV](/en/mini-apps/data#kv).
+
+## Environment variables to secrets [#secrets]
+
+```bash
+21id secrets set API_KEY     # reads the value from stdin
+```
+
+```ts
+import { secrets } from "@21id/app/server";
+const key = secrets.require("API_KEY");
+```
+
+Names use `A-Z`, digits and `_`; `TWENTYONE_`, `BUN_`, `NODE_`, `*_PROXY`, `PATH` and `HOME` are reserved, so rename such variables. For `21id dev`, put the same names in `.env`.
+
+## Packages [#packages]
+
+The build does not read `node_modules`. Import npm packages by URL with an exact version; they are downloaded at build time and recorded in `21id.lock.json`:
+
+```ts
+import { z } from "https://esm.sh/zod@3.24.1";
+```
+
+`node:` and `bun:` modules work. Packages with native code do not.
+
+## Domains [#domains]
+
+Your app answers at `<slug>.21app.uz` first. To keep your own domain, add it, create the records 21ID shows and verify. Lower the DNS lifetime a day before so that the switch is quick.
+
+```bash
+21id domains add play.example.com
+21id domains verify play.example.com
+```
+
+Details: [custom domains](/en/mini-apps/hosting#domains).
+
+## Limits [#limits]
+
+| What | Limit |
+| --- | --- |
+| Upload | 25 MB; static files 20 MB and 500 files; server bundle 2 MB; source 5 MB |
+| Container | 128 MB memory, a quarter of a CPU, read-only file system, 16 MB `/tmp` |
+| Request | 1 MB in, 5 MB out, 10 seconds, 20 in flight, 60 a minute per session or address |
+| Database | 50 MB; 2 seconds per call; 5000 rows and 5 MB per result; 100 statements per batch |
+| KV | 10 MB in total, 1 MB per value |
+| Secrets | 32 of 4 KB |
+| Schedules | 5, at most once a minute, 60 seconds per run |
+
+## Rollback [#rollback]
+
+The last 5 versions are kept. `21id rollback` returns to the previous one and `21id rollback 3` to a given one. Rollback changes code and static files only: the database, KV and secrets stay as they are, so make migrations that the previous version can live with.
+
+To move back to your own server, set the address back in mini-app settings. Keep the old server and its database until you are sure.
