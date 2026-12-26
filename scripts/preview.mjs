@@ -16,6 +16,6 @@ createServer((request, response) => {
   const found = existsSync(file);
   if (!found) file = "build/client/__spa-fallback.html";
   const type = path === "/api/search" ? "application/json" : types[extname(file)] ?? "text/x-script";
-  response.writeHead(found ? 200 : 404, { "content-type": `${type}; charset=utf-8`, ...headers(path === "/sandbox.html" ? "sandbox-headers.conf" : "security-headers.conf") });
+  response.writeHead(found ? 200 : 404, { "content-type": `${type}; charset=utf-8`, ...headers(path === "/sandbox.html" ? "sandbox-headers.conf" : path.startsWith("/assets/build.worker-") ? "builder-headers.conf" : "security-headers.conf") });
   createReadStream(file).pipe(response);
 }).listen(Number(process.env.PORT ?? 8114), "127.0.0.1");

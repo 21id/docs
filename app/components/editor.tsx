@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { EditorView } from "codemirror";
 
-export type Language = "html" | "css" | "js";
+export type Language = "html" | "css" | "js" | "ts" | "text";
 
 /** CodeMirror, loaded only when an example is on the page. `value` is read when `version` changes. */
 export function Editor({ language, value, version, label, onChange, onRun }: {
@@ -22,7 +22,8 @@ export function Editor({ language, value, version, label, onChange, onRun }: {
         import("@codemirror/state"),
         language === "html" ? import("@codemirror/lang-html").then((m) => m.html())
           : language === "css" ? import("@codemirror/lang-css").then((m) => m.css())
-          : import("@codemirror/lang-javascript").then((m) => m.javascript()),
+          : language === "text" ? []
+          : import("@codemirror/lang-javascript").then((m) => m.javascript({ typescript: language === "ts", jsx: language === "ts" })),
         import("@codemirror/theme-one-dark"),
       ]);
       if (stale || !host.current) return;

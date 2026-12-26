@@ -126,25 +126,58 @@
       },
     };
 
-    window.__21id = { launch, theme: () => theme, close, openLink, signIn, db, kv };
+    // The rest of the SDK, for the studio's preview of a whole app: the app's own server runs in
+    // this frame and `connect().fetch` calls it directly.
+    const student = { sub: "preview-student", nickname: "student", campus: "Preview", wave: "PREVIEW" };
+    const connect = async () => {
+      await launch();
+      return {
+        user: student,
+        fetch: async (path, init) => {
+          if (!window.__server) throw new Error("This app has no server");
+          const url = new URL(path, "https://preview.invalid/");
+          const headers = new Headers(init?.headers);
+          headers.set("authorization", "Bearer 21mini_preview");
+          return window.__server.fetch(new Request(url, { ...init, headers }));
+        },
+      };
+    };
+    const handleSession = async () => null;
+    const session = async (request) => (request.headers.get("authorization") ? { token: "21mini_preview", user: student } : null);
+    const secrets = {
+      get: () => undefined,
+      require: (name) => {
+        throw new Error(`Secret ${name} is not available in the preview`);
+      },
+    };
+    const unavailable = async () => {
+      throw new Error("21ID and School 21 data are not available in the preview");
+    };
+    const log = { info: console.log, warn: console.warn, error: console.error };
+
+    window.__21id = { launch, theme: () => theme, close, openLink, signIn, db, kv, connect, handleSession, session, secrets, log, api21: unavailable, school21: unavailable };
   };
 
   const inline = (code) => code.replace(/<\/(script|style)/gi, "<\\/$1");
   const moduleURL = (names) => `data:text/javascript,${encodeURIComponent(names.map((n) => `export const ${n}=window.__21id.${n};`).join(""))}`;
 
-  /** The document a run writes. */
-  const compose = ({ html, css, js, theme }, parentOrigin) => {
+  const dataModule = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
+
+  /** The document a run writes. `js` may be a list of modules; `server` is a bundled server. */
+  const compose = ({ html, css, js, server, theme }, parentOrigin) => {
     const imports = {
-      "@21id/app/client": moduleURL(["launch", "theme", "close", "openLink", "signIn"]),
-      "@21id/app/server": moduleURL(["db", "kv"]),
+      "@21id/app/client": moduleURL(["launch", "theme", "close", "openLink", "signIn", "connect"]),
+      "@21id/app/server": moduleURL(["db", "kv", "handleSession", "session", "secrets", "log", "api21", "school21"]),
     };
-    const sql = /\bdb\b/.test(js) ? `<script src="/vendor/sql-wasm.js"></script>` : "";
+    const modules = [js].flat();
+    const sql = /\bdb\b/.test(modules.join("") + (server ?? "")) ? `<script src="/vendor/sql-wasm.js"></script>` : "";
+    const backend = server ? `<script type="module">import app from ${inline(JSON.stringify(dataModule(server)))}; window.__server = app;</script>\n` : "";
     return `<!doctype html><html data-theme="${theme === "dark" ? "dark" : "light"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script type="importmap">${JSON.stringify({ imports })}</script>
 <script>(${inline(shim.toString())})(${JSON.stringify(parentOrigin)})</script>${sql}
 <style>${inline(css)}</style></head><body>${html}
-<script type="module">${inline(js)}</script></body></html>`;
+${backend}${modules.map((code) => `<script type="module">${inline(code)}</script>`).join("")}</body></html>`;
   };
 
   if (typeof window !== "undefined" && window.parent !== window) {

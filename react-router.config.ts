@@ -15,7 +15,7 @@ export default {
     return [
       "/", "/llms.txt", "/llms-full.txt", "/api/search", "/docs-index.json",
       ...languages.flatMap((lang) => [
-        `/${lang}`, `/${lang}/playground`, `/${lang}/console`,
+        `/${lang}`, `/${lang}/playground`, `/${lang}/console`, `/${lang}/studio`,
         ...pages.flatMap((slug) => [`/${lang}/${slug}`, `/md/${lang}/${slug || "index"}.md`]),
       ]),
     ];

@@ -29,12 +29,14 @@ export const signOut = () => {
 };
 
 /** Must be called straight from a click, so the sign-in tab is not blocked. */
-export async function signIn(config: Config): Promise<void> {
+export async function signIn(config: Config, { fresh = false } = {}): Promise<void> {
   const { accessToken, claims } = await authorize({
     issuer: config.issuer,
     clientId: config.clientId,
     redirectUri: `${location.origin}/callback.html`,
     scope: STUDIO_SCOPE,
+    // An old browser session would keep the old sign-in time: ask to prove it again.
+    ...(fresh && { extra: { prompt: "login" } }),
   });
   set({
     accessToken,

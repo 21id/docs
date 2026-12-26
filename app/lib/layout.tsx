@@ -1,12 +1,12 @@
 import { defineI18nUI } from "fumadocs-ui/i18n";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { Code2, TerminalSquare } from "lucide-react";
+import { Code2, LayoutGrid, TerminalSquare } from "lucide-react";
 import { HeaderAuth } from "@/components/header-auth";
 import { i18n, type Lang } from "./i18n";
 
 const labels = {
-  en: { playground: "Playground", console: "Sandbox console" },
-  ru: { playground: "Песочница кода", console: "Тестовый вход" },
+  en: { playground: "Playground", console: "Sandbox console", studio: "Studio" },
+  ru: { playground: "Песочница кода", console: "Тестовый вход", studio: "Студия" },
 };
 
 export const i18nUI = defineI18nUI(i18n, {
@@ -46,6 +46,7 @@ export function baseOptions(lang: Lang): BaseLayoutProps {
     links: [
       { text: labels[lang].playground, url: `/${lang}/playground`, icon: <Code2 /> },
       { text: labels[lang].console, url: `/${lang}/console`, icon: <TerminalSquare /> },
+      { text: labels[lang].studio, url: `/${lang}/studio`, icon: <LayoutGrid /> },
     ],
   };
 }

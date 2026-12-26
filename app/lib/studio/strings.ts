@@ -1,0 +1,56 @@
+import type { Lang } from "../i18n";
+
+const en = {
+  title: "Studio", lead: "Your apps: settings, review, keys and, for hosted apps, code and versions. Your sign-in stays in this tab's memory.",
+  signInFirst: "Sign in to see your apps.", again: "Sign in again to continue. Your unsaved changes stay here.", loading: "Loading…", retry: "Try again",
+  apps: "My apps", none: "You have no apps yet.", create: "New app", back: "All apps",
+  details: "App", mini: "Mini-app", code: "Code", versions: "Versions and logs", keys: "Keys",
+  name: "Name", description: "Description", url: "Home page", domain: "Domain", redirect: "Callback address", privacy: "Privacy policy", tos: "Terms of use",
+  clientType: "Client type", public: "Public (no secret)", confidential: "Confidential (server with a secret)",
+  permissions: "Permissions", reason: "Why the app needs it", save: "Save", saved: "Saved", createApp: "Create app",
+  onlyPending: "Only an app that awaits review can be edited.", icon: "Icon", iconHint: "JPEG or PNG up to 5 MB.",
+  source: "Where it runs", external: "My own HTTPS address", hosted: "21ID hosting", address: "Address", slug: "Short name",
+  submit: "Submit for review", status: "Status", reviewNote: "Reviewer's note", changePending: "An edit of the approved app awaits review.", opensAt: "Opens at",
+  apiKeys: "Server API keys", newTest: "New test key", newLive: "New live key", revoke: "Revoke", revoked: "revoked", shownOnce: "Copy it now: it is shown once.", noKeys: "No keys.",
+  secret: "Client secret", rotateTest: "New test secret", rotateLive: "New production secret",
+  confirmRevoke: "Revoke this key? Programs using it stop working.", confirmSecret: "Set a new secret? The old one stops working.",
+  notHosted: "Set this mini-app to 21ID hosting on the Mini-app tab to manage code here.",
+  noVersions: "Nothing is deployed yet.", startTemplate: "Start from a minimal app", noSource: "This version was uploaded without its source, so it cannot be edited here.",
+  download: "Download", edit: "Edit", editing: "Editing version", unsaved: "Unsaved changes",
+  files: "Files", newFile: "New file", upload: "Add files", replace: "Replace", remove: "Delete", folder: "Folder", filePath: "Path of the new file",
+  confirmRemove: "Delete this file?", binary: "Not a text file.", pick: "Choose a file.", discard: "Discard unsaved changes?",
+  preview: "Run preview", deploy: "Build and deploy", building: "Building…", deploying: "Deploying…",
+  confirmDeploy: "Publish this as a new version? It goes live at once.", deployed: "Deployed version", previewNote: "The preview runs in a sandbox with a made-up student, its own empty database and no network.",
+  console: "Console", emptyConsole: "console.log output appears here.", frame: "Preview",
+  active: "live", rollback: "Roll back to this", confirmRollback: "Serve this version instead? The database stays as it is.",
+  logs: "Server logs", refresh: "Refresh", noLogs: "No log lines yet.",
+};
+
+const ru: typeof en = {
+  title: "Студия", lead: "Ваши приложения: настройки, проверка, ключи, а для приложений на хостинге — код и версии. Вход хранится только в памяти вкладки.",
+  signInFirst: "Войдите, чтобы увидеть свои приложения.", again: "Войдите ещё раз, чтобы продолжить. Несохранённые изменения останутся.", loading: "Загрузка…", retry: "Повторить",
+  apps: "Мои приложения", none: "Приложений пока нет.", create: "Новое приложение", back: "Все приложения",
+  details: "Приложение", mini: "Мини-приложение", code: "Код", versions: "Версии и журнал", keys: "Ключи",
+  name: "Название", description: "Описание", url: "Главная страница", domain: "Домен", redirect: "Адрес возврата (callback)", privacy: "Политика конфиденциальности", tos: "Условия использования",
+  clientType: "Тип клиента", public: "Публичный (без секрета)", confidential: "Конфиденциальный (сервер с секретом)",
+  permissions: "Разрешения", reason: "Зачем оно приложению", save: "Сохранить", saved: "Сохранено", createApp: "Создать приложение",
+  onlyPending: "Изменять можно только приложение, ожидающее проверки.", icon: "Значок", iconHint: "JPEG или PNG до 5 МБ.",
+  source: "Где работает", external: "Мой HTTPS-адрес", hosted: "Хостинг 21ID", address: "Адрес", slug: "Короткое имя",
+  submit: "Отправить на проверку", status: "Статус", reviewNote: "Замечание проверяющего", changePending: "Изменение одобренного приложения ждёт проверки.", opensAt: "Открывается по адресу",
+  apiKeys: "Серверные API-ключи", newTest: "Новый тестовый ключ", newLive: "Новый боевой ключ", revoke: "Отозвать", revoked: "отозван", shownOnce: "Скопируйте сейчас: больше он не покажется.", noKeys: "Ключей нет.",
+  secret: "Секрет клиента", rotateTest: "Новый тестовый секрет", rotateLive: "Новый боевой секрет",
+  confirmRevoke: "Отозвать ключ? Программы с ним перестанут работать.", confirmSecret: "Задать новый секрет? Старый перестанет работать.",
+  notHosted: "Чтобы управлять кодом здесь, выберите хостинг 21ID на вкладке «Мини-приложение».",
+  noVersions: "Ещё ничего не задеплоено.", startTemplate: "Начать с минимального приложения", noSource: "Эта версия загружена без исходников, поэтому изменить её здесь нельзя.",
+  download: "Скачать", edit: "Изменить", editing: "Редактируется версия", unsaved: "Есть несохранённые изменения",
+  files: "Файлы", newFile: "Новый файл", upload: "Добавить файлы", replace: "Заменить", remove: "Удалить", folder: "Папка", filePath: "Путь нового файла",
+  confirmRemove: "Удалить этот файл?", binary: "Это не текстовый файл.", pick: "Выберите файл.", discard: "Отбросить несохранённые изменения?",
+  preview: "Запустить предпросмотр", deploy: "Собрать и задеплоить", building: "Сборка…", deploying: "Деплой…",
+  confirmDeploy: "Опубликовать новой версией? Она сразу станет рабочей.", deployed: "Опубликована версия", previewNote: "Предпросмотр работает в песочнице: выдуманный студент, своя пустая база, без сети.",
+  console: "Консоль", emptyConsole: "Здесь появится вывод console.log.", frame: "Предпросмотр",
+  active: "работает", rollback: "Откатиться на эту", confirmRollback: "Переключиться на эту версию? База останется как есть.",
+  logs: "Журнал сервера", refresh: "Обновить", noLogs: "Записей пока нет.",
+};
+
+export type Strings = typeof en;
+export const studioStrings: Record<Lang, Strings> = { en, ru };
