@@ -19,7 +19,7 @@ for (const file of files(out).filter((name) => name.endsWith(".html") && name !=
       writeFileSync(join(out, name), code);
     }
     // React treats `<script async src>` as a resource and skips it while hydrating, but the app
-    // renders this one inline: keeping `async` breaks hydration (#418). Modules defer anyway.
+    // renders this one inline: keeping `async` breaks hydration. Modules defer anyway.
     return `<script${attributes.replace(/\sasync(="")?/, "")} src="${name}"></script>`;
   });
   writeFileSync(path, html);
