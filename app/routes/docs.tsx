@@ -1,5 +1,8 @@
 import { useFumadocsLoader } from "fumadocs-core/source/client";
+import { createShikiHighlighter } from "fumadocs-core/highlight/shiki";
 import { createOpenAPIPage } from "fumadocs-openapi/ui";
+import { createHighlighter } from "shiki";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { DocsLayout } from "fumadocs-ui/layouts/notebook";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 import { use, type ComponentProps } from "react";
@@ -8,11 +11,19 @@ import { PageActions } from "@/components/page-actions";
 import { asLang, type Lang } from "@/lib/i18n";
 import { baseOptions } from "@/lib/layout";
 import { publicMarkdownUrl } from "@/lib/markdown";
-import { docsClient, source } from "@/lib/source";
+import { docsClient } from "@/lib/collections";
+import { source } from "@/lib/source.server";
 import type { Route } from "./+types/docs";
 
 // The API playground is off: the docs may not call the APIs; the sandbox console does.
-const OpenAPIPage = createOpenAPIPage({ playground: { enabled: false } });
+// The default highlighter compiles WebAssembly, which our CSP forbids; use Shiki's JavaScript engine.
+const OpenAPIPage = createOpenAPIPage({
+  playground: { enabled: false },
+  highlighter: createShikiHighlighter(
+    () => createHighlighter({ themes: [], langs: [], engine: createJavaScriptRegexEngine({ forgiving: true }) }),
+    { themes: { light: "github-light", dark: "github-dark" }, defaultColor: false },
+  ),
+});
 
 export async function loader({ params }: Route.LoaderArgs) {
   const lang = asLang(params.lang);

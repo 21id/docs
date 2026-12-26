@@ -22,7 +22,8 @@ jobs:
       - run: pip install cryptography
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
-      - run: bun run test
       - run: bun run build
+      # The navigation test drives the runner's Chrome over the built site.
+      - run: bun run test
       - run: bun run check
       - run: docker build .

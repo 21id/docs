@@ -1,6 +1,6 @@
 import { asLang } from "@/lib/i18n";
 import { pageMarkdown } from "@/lib/markdown";
-import { source } from "@/lib/source";
+import { source } from "@/lib/source.server";
 import type { Route } from "./+types/md";
 
 export async function loader({ params }: Route.LoaderArgs) {

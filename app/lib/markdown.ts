@@ -1,7 +1,7 @@
 // The Markdown form of every page, for "Copy page", llms.txt and AI agents.
 import type { Lang } from "./i18n";
 import { SITE } from "./i18n";
-import { source, type DocPage } from "./source";
+import { source, type DocPage } from "./source.server";
 
 export const markdownUrl = (url: string) => `/md${url.split("/").length === 2 ? `${url}/index` : url}.md`;
 /** The public address of a page's Markdown (the build moves /md/… next to the page). */

@@ -1,10 +1,8 @@
+// Server only: reads the OpenAPI files from disk. Client code imports from ./collections.
 import { loader } from "fumadocs-core/source";
-import { defineDocs } from "fumadocs-mdx/macro";
 import { createOpenAPI, openapiSource } from "fumadocs-openapi/server";
+import { docs } from "./collections";
 import { i18n } from "./i18n";
-
-const docs = defineDocs({ dir: "content/docs", docs: { postprocess: { includeProcessedMarkdown: true } } });
-export const docsClient = docs.client();
 
 export const openapi = createOpenAPI({ input: { web: "./openapi/web.json", auth: "./openapi/auth.json" } });
 
