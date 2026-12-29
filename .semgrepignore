@@ -1,0 +1,4 @@
+# 2026-12-29: published Ed25519 test vectors (made-up students); JSON cannot carry an inline ignore.
+snippets/vectors.json
+node_modules/
+build/
