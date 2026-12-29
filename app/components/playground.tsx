@@ -68,11 +68,9 @@ export function Playground({ lang, preset = "signin", compact = false }: { lang:
       if (message.type === "boot") {
         const wasm = /\bdb\b/.test(run.code.js) ? await (await fetch("/vendor/sql-wasm.wasm")).arrayBuffer() : undefined;
         // Sandboxed frame without allow-same-origin: its origin is opaque, only "*" can reach it.
-        // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration
         window_.postMessage({ type: "playground:run", run: run.id, ...run.code, theme: run.dark ? "dark" : "light", wasm }, "*");
       } else if (message.type === "ready" || message.type === "refresh") {
         // Sandboxed frame without allow-same-origin: its origin is opaque, only "*" can reach it.
-        // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration
         window_.postMessage({ type: "21id:launch", data: fakeLaunchData(lang), theme: run.dark ? "dark" : "light", lang, safeArea: { top: 0, right: 0, bottom: 0, left: 0 } }, "*");
       } else if (message.type === "console") {
         setLines((all) => [...all.slice(-199), message]);
@@ -92,7 +90,6 @@ export function Playground({ lang, preset = "signin", compact = false }: { lang:
     setDialog(null);
     const result = scopes && { accessToken: "sandbox-access-token", scope: scopes.join(" "), claims: claimsFor(scopes) };
     // Sandboxed frame without allow-same-origin: its origin is opaque, only "*" can reach it.
-    // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration
     frame.current?.contentWindow?.postMessage({ type: "playground:signin-result", id, result, error: scopes ? undefined : "access_denied" }, "*");
   };
 
