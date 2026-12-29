@@ -1,19 +1,51 @@
 ---
 title: "Your data and apps"
-description: "See and remove access; mini-apps."
+description: "Access, messages, terminals, communities and physical cards."
 ---
+
+## Where things are in the portal [#portal]
+
+- **Profile** (`/profile`): your details and contacts. **Public profile** (`/profile/public`) is inside it.
+- **Settings**: *Preferences* (language and theme), *Security* (Face ID, passkeys, devices, security history), *Accounts*, and *Apps and privacy*.
+- **Sign out** is in the menu and at the top of Settings.
+
+On your first sign-in a full-screen setup offers one step at a time: photo, name, contacts and faster sign-in. You can skip any of them and do it later.
 
 ## Connected apps
 
-The [portal](https://app.21id.uz/) shows the apps you signed in to. Removing access stops the app at once; it has to ask you again. Data an app already copied stays with that app: read its privacy policy.
+The [portal](https://app.21id.uz/) shows the apps you signed in to under *Settings → Apps and privacy*. Removing access stops the app at once; it has to ask you again. Data an app already copied stays with that app: read its privacy policy.
 
 ## Messages from apps
 
 An app may send a message in your name only if you allowed `messages:send`. The recipient sees you and the app, and can block or report either.
 
+You receive messages from apps unless you turn them off in the portal or the bot. An app that then tries to write to you is told that you do not accept them. It is never told that you blocked it.
+
+## Face recognition at terminals
+
+It is on by default when you set up Face ID. [How to turn it off](/en/security/face-id#terminals) (*Settings → Security*).
+
+## Signing out
+
+Signing out of this device, or ending all sessions, signs the browser out of every account linked in it. Ending all sessions also ends the active account's sessions on your other devices. When the portal asks you to confirm it is you, you can use email, a passkey or Telegram without switching account.
+
+## Communities
+
+A public community and its Telegram link are visible to everyone signed in. A private community is listed only for its members, those who run it and portal administrators; its Telegram link is shown only to members and those who run it. Others need a 21ID join link from the owner, which checks each student. Anyone holding a Telegram invite can join, and making a community private does not cancel a link that was public. Owners choose visibility and the link; owners and managers can add a logo.
+
+## Physical cards
+
+Ordering a physical card is not open yet. Your digital card does not depend on it.
+
 ## Mini-apps
 
 They open inside 21ID with a close button, the app's name and its host, and a report button. A real mini-app never asks for a password or a sign-in code. Report one that does.
+
+## Widgets
+
+Widgets show parts of apps on your main screen. Add them from the widget marketplace, where the previews use invented data. Removing one takes it off the screen; it does not remove the app's access, which you do under connected apps. You can reorder and resize widgets and return to the default screen. A screen holds up to 20 blocks, 12 of them app widgets. A widget that is no longer available stays as a notice until you remove it.
+
+A widget that shows your data asks for permission first, like opening the app. It runs in a closed frame: it cannot reach your cookies or the portal, its requests to other servers are refused, and it gets only what the app's server returns for the permissions you allowed.
 
 ## Test apps
 

@@ -8,7 +8,11 @@ description: "How the camera check works, what is stored and what it does not st
 1. Consent is asked once, before setup; at sign-in the camera starts at once. The server issues a browser-bound challenge: one small head turn for sign-in (random side), two for setup.
 2. The browser sends small JPEG photos; up to 16 of them are submitted. No video is recorded.
 3. Checks: exactly one face and the same person on every photo, a turn measured against the plane of eyes and mouth, a passive anti-spoofing model (MiniFASNet V2 and V1SE), screen pixel grid, phone or print outline, frame-to-frame difference.
-4. Sign-in without a nickname searches students who consented (consent version 2). The threshold rises with the number enrolled (at most 0.1% per search that a stranger gets a name; 0.45 → about 0.51 at 1800) and the best match must lead the second by 0.05. Then "Is this you?". A failure reveals no name or score and falls back to nickname or email. Tries are limited per browser and IP; a match is written to security history and the student is told.
+4. Sign-in without a nickname searches students who consented (consent version 2 or later). The threshold rises with the number enrolled (at most 0.1% per search that a stranger gets a name; 0.45 → about 0.51 at 1800) and the best match must lead the second by 0.05. Then "Is this you?". A failure reveals no name or score and falls back to nickname or email. Tries are limited per browser and IP; a match is written to security history and the student is told.
+
+## Terminals and door cameras [#terminals]
+
+Setting up Face ID for the first time also lets 21ID terminals and door cameras recognise you (consent version 3). It is **on by default**: switch it off on the setup screen, or later under *Settings → Security* in the portal. After an earlier "off" the switch starts off when you set up Face ID again. If you set up Face ID before this default and never turned terminals on, it stays off. Turning it off does not affect signing in with Face ID. A group camera scan never reveals that someone refused.
 
 ## Models [#tools]
 

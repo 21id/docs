@@ -12,9 +12,12 @@ description: "What each error means."
 | `school21_limited`, `rate_limited` | Wait `retry_after` seconds and cache. |
 | `428` on deploy, rollback or secrets | Your sign-in is older than 30 minutes: `21id login`. |
 | `sandbox` | Messages work after the app is listed. |
+| `recipient_refused` | The recipient turned app messages off. Do not retry. |
+| `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | A terminal cannot recognise this student: [sign in with QR](/en/sign-in/qr-device#terminals). |
 | `busy`, `timeout`, `app_failed` | Read `21id logs`; make requests shorter. |
 | `db_timeout`, `sql_error`, `result_too_large`, `quota_exceeded` | See [database limits](/en/mini-apps/data#database). |
 | `not_logged_in`, `session_expired` | `21id login` |
+| `insufficient_scope` in the CLI | `21id login` and accept **Manage your apps**. |
 | `not_linked`, `no_project` | `21id link`, or change into the project folder. |
 | `bare_import`, `version_required` | Import from `https://esm.sh/name@x.y.z`. |
 | `lock_mismatch` | Review the change, then `--update-lock`. |

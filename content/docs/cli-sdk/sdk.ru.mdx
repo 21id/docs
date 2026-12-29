@@ -12,9 +12,13 @@ description: "Браузерная и серверная части @21id/app."
 | `theme()` | `"light"` или `"dark"` |
 | `close()` | Закрывает окно приложения |
 | `openLink(url)` | Открывает HTTPS-ссылку |
-| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Вход с PKCE; `{ accessToken, idToken? }` после возврата |
+| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Вход с PKCE; `{ accessToken, idToken? }` после возврата. `redirectUri` по умолчанию — корень сайта, страница, с которой ушли, восстанавливается; со своим `redirectUri` не восстанавливается |
 
 В [песочнице кода](/ru/playground) `signIn` не требует client ID и возвращает ещё `claims` и `scope`: это имитация.
+
+## Виджеты: @21id/app/widget [#widget]
+
+`connectWidget()` работает на странице виджета: см. [виджеты](/ru/mini-apps/widgets#sdk).
 
 ## Сервер: @21id/app/server [#server]
 

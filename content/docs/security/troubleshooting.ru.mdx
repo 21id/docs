@@ -12,9 +12,12 @@ description: "Что означает каждая ошибка."
 | `school21_limited`, `rate_limited` | Подождите `retry_after` секунд и кэшируйте. |
 | `428` при деплое, откате, секретах | Вход старше 30 минут: `21id login`. |
 | `sandbox` | Сообщения работают после публикации в каталоге. |
+| `recipient_refused` | Получатель отключил сообщения от приложений. Не повторяйте. |
+| `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | Терминал не может узнать этого студента: [войдите по QR](/ru/sign-in/qr-device#terminals). |
 | `busy`, `timeout`, `app_failed` | Читайте `21id logs`; сокращайте запросы. |
 | `db_timeout`, `sql_error`, `result_too_large`, `quota_exceeded` | См. [лимиты базы](/ru/mini-apps/data#database). |
 | `not_logged_in`, `session_expired` | `21id login` |
+| `insufficient_scope` в CLI | `21id login` и примите **Управлять вашими приложениями**. |
 | `not_linked`, `no_project` | `21id link` или перейдите в папку проекта. |
 | `bare_import`, `version_required` | Импортируйте с `https://esm.sh/name@x.y.z`. |
 | `lock_mismatch` | Проверьте изменение, затем `--update-lock`. |

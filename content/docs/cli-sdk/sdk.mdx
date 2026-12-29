@@ -12,9 +12,13 @@ description: "The browser and server sides of @21id/app."
 | `theme()` | `"light"` or `"dark"` |
 | `close()` | Closes the app window |
 | `openLink(url)` | Opens an HTTPS link |
-| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Sign in with PKCE; `{ accessToken, idToken? }` after the redirect back |
+| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Sign in with PKCE; `{ accessToken, idToken? }` after the redirect back. `redirectUri` defaults to the site root, and the page you left is restored; with your own `redirectUri` nothing is restored |
 
 In the [playground](/en/playground), `signIn` needs no client ID and also returns `claims` and `scope`, because it is an imitation.
+
+## Widgets: @21id/app/widget [#widget]
+
+`connectWidget()` runs in a widget's page: see [widgets](/en/mini-apps/widgets#sdk).
 
 ## Server: @21id/app/server [#server]
 

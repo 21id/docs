@@ -22,7 +22,7 @@ description: "Ask only for what you need: students can decline every optional on
 | `messages:send` | [Delegated messages](/en/sign-in/messages) (sensitive) |
 | `app.<provider>.<action>` | [Actions of other apps](/en/sign-in/actions) |
 
-Empty values are left out. There are no `*_verified` claims. The live list with titles is at [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes). Students see their sign-ins and can remove your access in the portal.
+Empty values are left out. There are no `*_verified` claims. The live list with titles is at [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes); `admin_granted: true` there marks a permission an administrator gives to a named app, which you cannot request. `messages:send` covers the sender; a recipient who turned app messages off still [refuses](/en/sign-in/messages#refused). Students see their sign-ins and can remove your access in the portal.
 
 ## Try consent
 

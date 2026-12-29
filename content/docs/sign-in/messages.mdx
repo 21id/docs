@@ -21,3 +21,9 @@ curl "https://app.21id.uz/api/v1/messages" \
 Acceptance does not confirm delivery. Retrying an identical request with the same key returns the same ID; changing the request while reusing the key returns `409 idempotency_conflict`.
 
 Daily limits, per app: 10 messages per sender, 100 in total, 3 per recipient.
+
+## Students who refuse [#refused]
+
+Messages from apps are on by default. A student turns them off in the portal or the bot, and a send to them answers `409 recipient_refused`. Do not retry; tell the sender to reach the person another way. A refusal uses none of the daily limits, but after 60 refused sends in an hour your app gets `429 rate_limited` with `retry_after`.
+
+A block or an unknown nickname is not reported: the answer is the same `202`.

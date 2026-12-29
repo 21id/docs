@@ -46,7 +46,8 @@ The app opens full screen with a close button, your app's name and host, reload 
 
 A student can open `https://my-app.21app.uz` directly. There is no launch data then, so `connect()` uses [Sign in with 21ID](/en/sign-in).
 
-- Register the exact page address as redirect URI and its host as domain. There is one redirect URI, so direct sign-in works on one address.
+- For a hosted app there is nothing to register: after the mini-app is approved, `https://<slug>.21app.uz/` and each verified [custom domain](/en/mini-apps/hosting) are added for you. The SDK signs in from the site root and then returns to the page the student opened.
+- An app on your own server registers the exact page address as redirect URI and its host as domain.
 - The production client ID is your app id and works after approval.
 - Extra permissions: `connect({ scope: "openid profile school:read" })`.
 

@@ -25,7 +25,7 @@ try {
 | `communities` | `communities:read` | `{ items: [{ id, title }] }` |
 | `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (up to 50). One call a second per student. |
-| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Listed apps only, with approved [templates](/en/sign-in/messages). |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Listed apps only, with approved [templates](/en/sign-in/messages). May answer `recipient_refused` or `rate_limited`: see [refusals](/en/sign-in/messages#refused). |
 
 ## School 21 [#school21]
 

@@ -13,6 +13,8 @@ description: "Use any OAuth library. Every client uses PKCE S256."
 
 </Flow>
 
+A student already signed in to the portal in this browser skips the sign-in page; consent works as before. Send `prompt=login` or `max_age` to get the sign-in page.
+
 ## Endpoints [#code]
 
 | | |
@@ -83,7 +85,7 @@ async def callback(request):
 
 ## Confidential clients
 
-Choose `confidential` at registration and create the secret in the console; it is shown once. Send it with HTTP Basic, still with PKCE, and never ship it to a browser or a phone.
+Choose `confidential` at registration and create the secret in the console; it is shown once. After a suspension is lifted the app has a new client: `secret_rotation_required` is `true` until you create a new secret. Send it with HTTP Basic, still with PKCE, and never ship it to a browser or a phone.
 
 ```bash
 curl -u "$CLIENT_ID:$CLIENT_SECRET" "https://auth.21id.uz/oauth2/token" \

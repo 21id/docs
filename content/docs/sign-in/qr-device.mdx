@@ -21,6 +21,24 @@ curl "https://auth.21id.uz/oauth2/token" \
 # authorization_pending -> wait; slow_down -> wait longer; expired_token -> start again
 ```
 
+A device code is spent once the student opens it. To change account on the consent page they cancel and start again on the device.
+
 ## Face ID
 
 Students who turned Face ID on can use it to sign in to your app. There is nothing to integrate and you never receive face data. The ID token's `amr` claim names the method, for example `["face"]`: information, not a higher level of proof.
+
+## Face recognition at terminals [#terminals]
+
+This applies to 21ID's own terminals and door cameras; there is no public API for apps. Recognition is on by default when a student sets up Face ID, and can be [turned off](/en/security/face-id#terminals). A terminal that asks about one named student gets the reason for a refusal:
+
+| Code | When |
+| --- | --- |
+| `404 student_not_found` | No verified student with this nickname |
+| `403 student_blocked` | The student blocked the terminal's app |
+| `409 face_not_enrolled` | Face ID is not set up |
+| `409 face_recognition_refused` | Recognition at terminals is off |
+| `429 rate_limited` | Too many checks; wait `retry_after` seconds |
+
+Do not show the reason on a shared or public screen: the person there is not identified. 21ID's own terminal service gives one neutral note for all of them, "Camera check-in is not available for this booking. Scan the QR.", and other terminals should do the same.
+
+A group camera scan never says who refused: it only recognises or does not. Naming a reason there would point at a passer-by who chose not to be recognised.

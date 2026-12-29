@@ -25,7 +25,7 @@ try {
 | `communities` | `communities:read` | `{ items: [{ id, title }] }` |
 | `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (до 50). Один вызов в секунду на студента. |
-| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). Может ответить `recipient_refused` или `rate_limited`: см. [отказы](/ru/sign-in/messages#refused). |
 
 ## Школа 21 [#school21]
 
