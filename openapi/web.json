@@ -1203,16 +1203,34 @@
    "get": {
     "summary": "V1 List Apps",
     "operationId": "v1_list_apps_api_v1_apps_get",
+    "parameters": [
+     {
+      "name": "has_mini",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Has Mini"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Success",
       "content": {
        "application/json": {
         "schema": {
+         "type": "array",
          "items": {
           "$ref": "#/components/schemas/App"
          },
-         "type": "array",
          "title": "Response 200 V1 List Apps Api V1 Apps Get"
         },
         "example": [
@@ -1236,6 +1254,10 @@
           "client_id": "",
           "test_client_id": "00000000-0000-4000-8000-000000000002",
           "icon_url": "",
+          "redirect_uris": [
+           "https://rooms.example.org/callback"
+          ],
+          "directory_hidden": false,
           "testers": [
            {
             "nickname": "testbek",
@@ -1251,9 +1273,6 @@
       "description": "Missing or invalid token",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ApiError"
-        },
         "examples": {
          "invalid_token": {
           "value": {
@@ -1262,6 +1281,9 @@
            "detail": "A valid access token is required"
           }
          }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1270,9 +1292,6 @@
       "description": "Not allowed",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ApiError"
-        },
         "examples": {
          "client_not_allowed": {
           "value": {
@@ -1288,6 +1307,19 @@
            "detail": "Permission apps:manage is required"
           }
          }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -1301,17 +1333,17 @@
     "summary": "V1 Create",
     "operationId": "v1_create_api_v1_apps_post",
     "requestBody": {
+     "required": true,
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Application-Input"
+        "$ref": "#/components/schemas/NewApplication"
        }
       }
-     },
-     "required": true
+     }
     },
     "responses": {
-     "200": {
+     "201": {
       "description": "Success",
       "content": {
        "application/json": {
@@ -1338,6 +1370,10 @@
          "client_id": "",
          "test_client_id": "00000000-0000-4000-8000-000000000002",
          "icon_url": "",
+         "redirect_uris": [
+          "https://rooms.example.org/callback"
+         ],
+         "directory_hidden": false,
          "testers": [
           {
            "nickname": "testbek",
@@ -1352,9 +1388,6 @@
       "description": "Missing or invalid token",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ApiError"
-        },
         "examples": {
          "invalid_token": {
           "value": {
@@ -1363,6 +1396,9 @@
            "detail": "A valid access token is required"
           }
          }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1371,9 +1407,6 @@
       "description": "Not allowed",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ApiError"
-        },
         "examples": {
          "client_not_allowed": {
           "value": {
@@ -1389,6 +1422,28 @@
            "detail": "Permission apps:manage is required"
           }
          }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Conflicts with the current state",
+      "content": {
+       "application/json": {
+        "examples": {
+         "slug_taken": {
+          "value": {
+           "code": "slug_taken",
+           "message": "This short name is taken",
+           "detail": "This short name is taken"
+          }
+         }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ApiError"
         }
        }
       }
@@ -1397,15 +1452,44 @@
       "description": "Invalid request",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DetailError"
-        },
         "examples": {
+         "app_address_required": {
+          "value": {
+           "code": "app_address_required",
+           "message": "Enter the addresses of the app",
+           "detail": "Enter the addresses of the app"
+          }
+         },
+         "slug_reserved": {
+          "value": {
+           "code": "slug_reserved",
+           "message": "This short name is reserved",
+           "detail": "This short name is reserved"
+          }
+         },
+         "missing_reason": {
+          "value": {
+           "code": "missing_reason",
+           "message": "Explain why you need each permission",
+           "detail": "Explain why you need each permission"
+          }
+         },
          "detail_1": {
           "value": {
            "detail": "Unknown permission"
           }
          }
+        },
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/ApiError"
+          },
+          {
+           "$ref": "#/components/schemas/DetailError"
+          }
+         ],
+         "title": "Response 422 V1 Create Api V1 Apps Post"
         }
        }
       }
@@ -1414,15 +1498,15 @@
       "description": "Limit reached",
       "content": {
        "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/DetailError"
-        },
         "examples": {
          "detail_1": {
           "value": {
            "detail": "Too many pending requests"
           }
          }
+        },
+        "schema": {
+         "$ref": "#/components/schemas/DetailError"
         }
        }
       }
@@ -1782,6 +1866,13 @@
            "code": "missing_reason",
            "message": "Explain why you need each permission",
            "detail": "Explain why you need each permission"
+          }
+         },
+         "slug_reserved": {
+          "value": {
+           "code": "slug_reserved",
+           "message": "This short name is reserved",
+           "detail": "This short name is reserved"
           }
          },
          "detail_1": {
@@ -5060,6 +5151,13 @@
            "message": "Retry with the same idempotency key",
            "detail": "Retry with the same idempotency key"
           }
+         },
+         "recipient_refused": {
+          "value": {
+           "code": "recipient_refused",
+           "message": "This student does not accept messages from apps.",
+           "detail": "This student does not accept messages from apps."
+          }
          }
         }
        }
@@ -5090,6 +5188,13 @@
          "$ref": "#/components/schemas/ApiError"
         },
         "examples": {
+         "rate_limited": {
+          "value": {
+           "code": "rate_limited",
+           "message": "Too many refused messages. Try again later.",
+           "detail": "Too many refused messages. Try again later."
+          }
+         },
          "limit_per_sender": {
           "value": {
            "code": "limit_per_sender",
@@ -5118,6 +5223,44 @@
     },
     "tags": [
      "student-data"
+    ]
+   }
+  },
+  "/api/public/apps": {
+   "get": {
+    "summary": "Public Apps",
+    "description": "Every approved app. Names and descriptions have one language, as written.",
+    "operationId": "public_apps_api_public_apps_get",
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicApps"
+        },
+        "example": {
+         "items": [
+          {
+           "id": "00000000-0000-4000-8000-000000000001",
+           "name": "Room Planner",
+           "description": "Books study rooms.",
+           "icon_url": "",
+           "author": "testanna",
+           "has_mini": true,
+           "mini_slug": "rooms",
+           "open_url": "https://rooms.apps.example.org/",
+           "sign_in": "direct",
+           "widgets": 1
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "public"
     ]
    }
   },
@@ -5153,6 +5296,92 @@
      "public"
     ]
    }
+  },
+  "/api/public/widgets": {
+   "get": {
+    "summary": "Marketplace",
+    "description": "Every approved widget with its demo data. Nothing here leads to an app's server.",
+    "operationId": "marketplace_api_public_widgets_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "en",
+        "ru",
+        "uz",
+        "uz_new",
+        "tg"
+       ],
+       "type": "string",
+       "default": "en",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Success",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicWidgets"
+        },
+        "example": {
+         "items": [
+          {
+           "id": "5f0c1f0e-6f0b-4b8e-9a55-0a3f0b5f7c11",
+           "key": "rooms",
+           "app": {
+            "id": "0b0f8a52-3a37-4f0b-8f0e-3d3a5f1c9d21",
+            "name": "Room Planner",
+            "icon_url": "",
+            "slug": "rooms"
+           },
+           "title": "Free rooms",
+           "description": "Study rooms that are free now.",
+           "sizes": [
+            "small",
+            "wide"
+           ],
+           "refresh_seconds": 300,
+           "has_data": true,
+           "open": "/rooms",
+           "frame_url": "https://rooms.apps.example.org/_21id/widget/3/rooms",
+           "scopes": [
+            {
+             "id": "openid",
+             "title": "Sign in",
+             "description": "Your 21ID account",
+             "sensitive": false
+            }
+           ],
+           "demo": {
+            "free": 4
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "public"
+    ]
+   }
   }
  },
  "components": {
@@ -5168,7 +5397,7 @@
       "description": "One row per campus"
      },
      "totals": {
-      "$ref": "#/components/schemas/Counts",
+      "$ref": "#/components/schemas/web21__campuses_public__Counts",
       "description": "The listed campuses together"
      },
      "updated_at": {
@@ -5219,7 +5448,7 @@
      "communities": {
       "type": "integer",
       "title": "Communities",
-      "description": "Listed communities"
+      "description": "Public communities"
      },
      "tribes": {
       "type": "integer",
@@ -5299,7 +5528,7 @@
     ],
     "title": "City"
    },
-   "Counts": {
+   "web21__campuses_public__Counts": {
     "properties": {
      "students": {
       "anyOf": [
@@ -5333,7 +5562,7 @@
      "communities": {
       "type": "integer",
       "title": "Communities",
-      "description": "Listed communities"
+      "description": "Public communities"
      },
      "tribes": {
       "type": "integer",
@@ -6217,16 +6446,47 @@
       "title": "Test Client Id",
       "description": "Sandbox client"
      },
+     "secret_rotation_required": {
+      "type": "boolean",
+      "title": "Secret Rotation Required",
+      "description": "The production secret was lost; create a new one",
+      "default": false
+     },
      "mini": {
       "anyOf": [
        {
-        "$ref": "#/components/schemas/AppMini"
+        "$ref": "#/components/schemas/Mini"
        },
        {
         "type": "null"
        }
       ],
-      "description": "Mini-app summary"
+      "description": "Mini-app settings and review"
+     },
+     "login_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Login Url",
+      "description": "Page that starts sign-in"
+     },
+     "redirect_uris": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Redirect Uris",
+      "description": "Addresses the app signs in from"
+     },
+     "directory_hidden": {
+      "type": "boolean",
+      "title": "Directory Hidden",
+      "description": "Kept out of the public app list"
      },
      "icon_url": {
       "type": "string",
@@ -6249,238 +6509,12 @@
      "name",
      "scopes",
      "status",
+     "redirect_uris",
+     "directory_hidden",
      "icon_url",
      "testers"
     ],
     "title": "App"
-   },
-   "AppMini": {
-    "properties": {
-     "source": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Source",
-      "description": "`external` or `hosted`"
-     },
-     "url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Url",
-      "description": "Address of an external app"
-     },
-     "slug": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Slug",
-      "description": "Short name"
-     },
-     "status": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Status",
-      "description": "Review state"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "source",
-     "url",
-     "slug",
-     "status"
-    ],
-    "title": "AppMini"
-   },
-   "Tester": {
-    "properties": {
-     "nickname": {
-      "type": "string",
-      "title": "Nickname",
-      "description": "Invited student"
-     },
-     "status": {
-      "type": "string",
-      "title": "Status",
-      "description": "`pending`, `accepted`, `expired` or other"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "nickname",
-     "status"
-    ],
-    "title": "Tester"
-   },
-   "Application-Input": {
-    "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 80,
-      "minLength": 1,
-      "title": "Name"
-     },
-     "description": {
-      "type": "string",
-      "maxLength": 2000,
-      "minLength": 1,
-      "title": "Description"
-     },
-     "url": {
-      "type": "string",
-      "maxLength": 1024,
-      "title": "Url"
-     },
-     "domain": {
-      "type": "string",
-      "maxLength": 253,
-      "title": "Domain"
-     },
-     "redirect_uri": {
-      "type": "string",
-      "maxLength": 1024,
-      "title": "Redirect Uri"
-     },
-     "privacy_url": {
-      "type": "string",
-      "maxLength": 1024,
-      "title": "Privacy Url"
-     },
-     "tos_url": {
-      "type": "string",
-      "maxLength": 1024,
-      "title": "Tos Url"
-     },
-     "scopes": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "maxItems": 32,
-      "minItems": 1,
-      "title": "Scopes"
-     },
-     "scope_reasons": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "type": "object",
-      "maxProperties": 32,
-      "title": "Scope Reasons"
-     },
-     "client_type": {
-      "type": "string",
-      "enum": [
-       "public",
-       "confidential"
-      ],
-      "title": "Client Type",
-      "default": "public"
-     },
-     "device_flow": {
-      "type": "boolean",
-      "title": "Device Flow",
-      "default": false
-     },
-     "hosting": {
-      "type": "boolean",
-      "title": "Hosting",
-      "default": false
-     },
-     "subdomain": {
-      "type": "string",
-      "title": "Subdomain",
-      "default": ""
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "name",
-     "description",
-     "url",
-     "domain",
-     "redirect_uri",
-     "privacy_url",
-     "tos_url",
-     "scopes"
-    ],
-    "title": "Application"
-   },
-   "MiniSettings": {
-    "properties": {
-     "mini": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Mini"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "description": "`null` until the app has mini settings"
-     },
-     "available_scopes": {
-      "items": {
-       "$ref": "#/components/schemas/ScopeChoice"
-      },
-      "type": "array",
-      "title": "Available Scopes",
-      "description": "What can be requested"
-     },
-     "special_scopes": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Special Scopes",
-      "description": "Granted by an administrator"
-     },
-     "hosting_domain": {
-      "type": "string",
-      "title": "Hosting Domain",
-      "description": "Domain of hosted apps"
-     },
-     "hosts_on": {
-      "type": "string",
-      "title": "Hosts On",
-      "description": "Address of this app, empty before setup"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "mini",
-     "available_scopes",
-     "special_scopes",
-     "hosting_domain",
-     "hosts_on"
-    ],
-    "title": "MiniSettings"
    },
    "Mini": {
     "properties": {
@@ -6660,6 +6694,302 @@
      "revision"
     ],
     "title": "MiniChange"
+   },
+   "Tester": {
+    "properties": {
+     "nickname": {
+      "type": "string",
+      "title": "Nickname",
+      "description": "Invited student"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "`pending`, `accepted`, `expired` or other"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "nickname",
+     "status"
+    ],
+    "title": "Tester"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "NewApplication": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Url",
+      "default": ""
+     },
+     "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "title": "Domain",
+      "default": ""
+     },
+     "redirect_uri": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Redirect Uri",
+      "default": ""
+     },
+     "privacy_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Privacy Url"
+     },
+     "tos_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Tos Url"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Scopes"
+     },
+     "scope_reasons": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 32,
+      "title": "Scope Reasons"
+     },
+     "client_type": {
+      "type": "string",
+      "enum": [
+       "public",
+       "confidential"
+      ],
+      "title": "Client Type",
+      "default": "public"
+     },
+     "device_flow": {
+      "type": "boolean",
+      "title": "Device Flow",
+      "default": false
+     },
+     "hosting": {
+      "type": "boolean",
+      "title": "Hosting",
+      "default": false
+     },
+     "subdomain": {
+      "type": "string",
+      "title": "Subdomain",
+      "default": ""
+     },
+     "login_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Login Url",
+      "default": ""
+     },
+     "mini": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NewMini"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "privacy_url",
+     "tos_url",
+     "scopes"
+    ],
+    "title": "NewApplication",
+    "description": "`Application` whose addresses a hosted mini-app may leave to the server."
+   },
+   "NewMini": {
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "external",
+       "hosted"
+      ],
+      "title": "Source"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Url",
+      "default": ""
+     },
+     "slug": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Slug"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 32,
+      "title": "Scopes"
+     },
+     "scope_reasons": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 32,
+      "title": "Scope Reasons"
+     },
+     "submit": {
+      "type": "boolean",
+      "title": "Submit",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "source",
+     "slug",
+     "scopes"
+    ],
+    "title": "NewMini"
+   },
+   "MiniSettings": {
+    "properties": {
+     "mini": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Mini"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "`null` until the app has mini settings"
+     },
+     "available_scopes": {
+      "items": {
+       "$ref": "#/components/schemas/ScopeChoice"
+      },
+      "type": "array",
+      "title": "Available Scopes",
+      "description": "What can be requested"
+     },
+     "special_scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Special Scopes",
+      "description": "Granted by an administrator"
+     },
+     "hosting_domain": {
+      "type": "string",
+      "title": "Hosting Domain",
+      "description": "Domain of hosted apps"
+     },
+     "hosts_on": {
+      "type": "string",
+      "title": "Hosts On",
+      "description": "Address of this app, empty before setup"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "mini",
+     "available_scopes",
+     "special_scopes",
+     "hosting_domain",
+     "hosts_on"
+    ],
+    "title": "MiniSettings"
    },
    "ScopeChoice": {
     "properties": {
@@ -6884,6 +7214,114 @@
      "domain"
     ],
     "title": "Domain"
+   },
+   "Application-Input": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Url"
+     },
+     "domain": {
+      "type": "string",
+      "maxLength": 253,
+      "title": "Domain"
+     },
+     "redirect_uri": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Redirect Uri"
+     },
+     "privacy_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Privacy Url"
+     },
+     "tos_url": {
+      "type": "string",
+      "maxLength": 1024,
+      "title": "Tos Url"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 32,
+      "minItems": 1,
+      "title": "Scopes"
+     },
+     "scope_reasons": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 32,
+      "title": "Scope Reasons"
+     },
+     "client_type": {
+      "type": "string",
+      "enum": [
+       "public",
+       "confidential"
+      ],
+      "title": "Client Type",
+      "default": "public"
+     },
+     "device_flow": {
+      "type": "boolean",
+      "title": "Device Flow",
+      "default": false
+     },
+     "hosting": {
+      "type": "boolean",
+      "title": "Hosting",
+      "default": false
+     },
+     "subdomain": {
+      "type": "string",
+      "title": "Subdomain",
+      "default": ""
+     },
+     "login_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Login Url",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "description",
+     "url",
+     "domain",
+     "redirect_uri",
+     "privacy_url",
+     "tos_url",
+     "scopes"
+    ],
+    "title": "Application"
    },
    "SecretRequest": {
     "properties": {
@@ -7852,6 +8290,111 @@
     ],
     "title": "Accepted"
    },
+   "PublicApps": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PublicApp"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Approved apps, by name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "PublicApps"
+   },
+   "PublicApp": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "App id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "App name"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What the app does"
+     },
+     "icon_url": {
+      "type": "string",
+      "title": "Icon Url",
+      "description": "Icon address, empty without an icon"
+     },
+     "author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Author",
+      "description": "Owner with a public profile"
+     },
+     "has_mini": {
+      "type": "boolean",
+      "title": "Has Mini",
+      "description": "Has a listed mini-app"
+     },
+     "mini_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mini Slug",
+      "description": "Short name of the mini-app"
+     },
+     "open_url": {
+      "type": "string",
+      "title": "Open Url",
+      "description": "Address that opens the app"
+     },
+     "sign_in": {
+      "type": "string",
+      "enum": [
+       "direct",
+       "site"
+      ],
+      "title": "Sign In",
+      "description": "`direct` starts sign-in; `site` opens the home page"
+     },
+     "widgets": {
+      "type": "integer",
+      "title": "Widgets",
+      "description": "Widgets students can add"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "description",
+     "icon_url",
+     "author",
+     "has_mini",
+     "mini_slug",
+     "open_url",
+     "sign_in",
+     "widgets"
+    ],
+    "title": "PublicApp"
+   },
    "PublicMiniApps": {
     "properties": {
      "items": {
@@ -7921,6 +8464,187 @@
      "author"
     ],
     "title": "PublicMiniApp"
+   },
+   "PublicWidgets": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PublicWidget"
+      },
+      "type": "array",
+      "title": "Items",
+      "description": "Approved widgets of listed apps"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "PublicWidgets"
+   },
+   "PublicWidget": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Widget id"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "Short name inside the app"
+     },
+     "app": {
+      "$ref": "#/components/schemas/WidgetApp",
+      "description": "App it belongs to"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Title in the chosen language"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What it shows"
+     },
+     "sizes": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "small",
+        "wide",
+        "large"
+       ]
+      },
+      "type": "array",
+      "title": "Sizes",
+      "description": "Sizes it supports"
+     },
+     "refresh_seconds": {
+      "type": "integer",
+      "title": "Refresh Seconds",
+      "description": "Refresh interval, 0 when manual"
+     },
+     "has_data": {
+      "type": "boolean",
+      "title": "Has Data",
+      "description": "Shows data of the student"
+     },
+     "open": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Open",
+      "description": "Page of the app it opens, or null"
+     },
+     "frame_url": {
+      "type": "string",
+      "title": "Frame Url",
+      "description": "Page for a sandboxed frame"
+     },
+     "scopes": {
+      "items": {
+       "$ref": "#/components/schemas/WidgetScope"
+      },
+      "type": "array",
+      "title": "Scopes",
+      "description": "Permissions it uses"
+     },
+     "demo": {
+      "title": "Demo",
+      "description": "Invented data for the preview"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "key",
+     "app",
+     "title",
+     "description",
+     "sizes",
+     "refresh_seconds",
+     "has_data",
+     "open",
+     "frame_url",
+     "scopes",
+     "demo"
+    ],
+    "title": "PublicWidget"
+   },
+   "WidgetApp": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "App id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "description": "App name"
+     },
+     "icon_url": {
+      "type": "string",
+      "title": "Icon Url",
+      "description": "Icon address, empty without an icon"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug",
+      "description": "Short name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "icon_url",
+     "slug"
+    ],
+    "title": "WidgetApp"
+   },
+   "WidgetScope": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id",
+      "description": "Permission id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title",
+      "description": "Title in the chosen language"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description",
+      "description": "What it allows"
+     },
+     "sensitive": {
+      "type": "boolean",
+      "title": "Sensitive",
+      "description": "Highlighted when asked"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "description",
+     "sensitive"
+    ],
+    "title": "WidgetScope"
    }
   }
  }
