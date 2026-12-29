@@ -193,6 +193,8 @@ ${backend}${modules.map((code) => `<script type="module">${inline(code)}</script
       window.removeEventListener("message", run);
       window.__boot = { run: event.data.run, wasm: event.data.wasm };
       document.open();
+      // Runs the reader's own playground code: sandboxed frame, message only from the same-origin parent.
+      // nosemgrep: typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method
       document.write(compose(event.data, origin));
       document.close();
     });
