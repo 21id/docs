@@ -52,8 +52,8 @@ While the flag is true, 21ID sends `{ type: "21id:back" }` to your page instead 
 ## Consent [#consent]
 
 - Nickname, campus and wave need no consent: an app with only those opens at once. `parallel` needs consent.
-- Everything else is listed with your reason. Nothing is granted until the student presses *Allow and open*.
-- Adding a permission asks everyone again. Removing access under *Connected apps* ends sessions at once.
+- Everything else is listed with your reason. It comes with the app unless you let students [decline it](/en/sign-in/permissions#required). Nothing is granted until the student presses *Allow and open*.
+- Adding a permission, or making an optional one required for a student who declined it, asks again. Removing access under *Connected apps* ends sessions at once.
 - `school:students:read` and [`messages:moderated`](/en/mini-apps/apis#moderated) are never requested by an app: a 21ID administrator grants them to a named app.
 
 ## Visits on your own domain [#direct]
