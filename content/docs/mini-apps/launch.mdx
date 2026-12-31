@@ -29,11 +29,25 @@ The app opens full screen with a close button, your app's name and host, reload 
 | `21id:refresh-launch` | automatic in `connect()` | New launch data |
 | `21id:close` | `close()` | Closes the window |
 | `21id:open-link` | `openLink(url)` | HTTPS only; the student is asked first |
+| `21id:back-state` | `onBack(handler).setCanGoBack(flag)` | While `canGoBack` is true, Telegram's Back button goes to your page |
+| `21id:back-handled` | automatic in `onBack` | Keeps the window open after `21id:back` |
 
 - Frame: `sandbox="allow-scripts allow-same-origin allow-forms allow-popups"`, no device features, no referrer.
 - If the page neither loads nor says it is ready within 20 seconds, the student sees an error with a retry button.
 - Use `theme()` and `safeArea` for light or dark and screen insets.
 - Both sides check the other's exact origin. If you post messages yourself, never use `"*"`.
+
+### Back button [#back]
+
+Inside Telegram, the Back button closes the window. If your app has screens of its own, take it over:
+
+```ts
+const back = onBack(() => showList());
+back.setCanGoBack(true);   // on a detail screen
+back.setCanGoBack(false);  // on the first screen
+```
+
+While the flag is true, 21ID sends `{ type: "21id:back" }` to your page instead of closing. The page must answer `{ type: "21id:back-handled" }` within 500 ms, or the window closes. The flag is forgotten when the frame loads or changes; `onBack` sends it again after `load`. The window's own close button always closes.
 
 ## Consent [#consent]
 
