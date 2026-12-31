@@ -1,6 +1,6 @@
 ---
 title: "Permissions"
-description: "Ask only for what you need: students can decline every optional one."
+description: "Ask only for what you need, and know which permissions a student may decline."
 ---
 
 `openid` and `profile` are always included. Check the granted `scope` in the token response.
@@ -26,6 +26,14 @@ description: "Ask only for what you need: students can decline every optional on
 | `app.<provider>.<action>` | [Actions of other apps](/en/sign-in/actions) |
 
 Empty values are left out. There are no `*_verified` claims. The live list with titles is at [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes); `admin_granted: true` there marks a permission an administrator gives to a named app, which you cannot request. `messages:send` covers the sender; a recipient who turned app messages off still [refuses](/en/sign-in/messages#refused). Students see their sign-ins and can remove your access in the portal.
+
+## Required and optional [#required]
+
+The permissions of a [mini-app](/en/mini-apps) come with it. The consent screen, in 21ID and on a direct visit, lists them without boxes, and the student agrees to all at once or declines and leaves. To let students refuse one, turn on *Students may decline it* for it on the mini-app tab of your app; like other changes to an approved app, this is reviewed.
+
+For an app without a mini-app, everything except `openid` and `profile` is optional and starts unticked.
+
+A student who has not allowed a permission that is now required is asked once at the next launch. Administrator grants are never shown to students.
 
 ## Try consent
 
