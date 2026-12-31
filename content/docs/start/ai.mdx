@@ -1,0 +1,33 @@
+---
+title: "Build with AI"
+description: "Markdown for every page, llms.txt, rules for coding agents and a local MCP server."
+---
+
+## Give an assistant the docs
+
+- Every page has **Copy page**, **View Markdown**, **Open in Claude** and **Open in ChatGPT**.
+- [`/llms.txt`](/llms.txt) lists all pages; [`/llms-full.txt`](/llms-full.txt) holds all of them in one file, followed by the rules of the starter app (`21id init my-app --template starter`).
+- Add `.md` to a page address, for example `/en/sign-in/oauth.md`.
+
+## Rules for coding agents
+
+[`mini-app-rules.md`](/mini-app-rules.md) is a short prompt for an agent that builds a mini-app: the SDK calls, the security rules and the checks before review. Save it in your project as `AGENTS.md` or `CLAUDE.md`:
+
+```bash
+curl -fsSL https://docs.21id.uz/mini-app-rules.md >> AGENTS.md
+```
+
+## MCP server on your computer
+
+A small script with no dependencies gives your agent the tools `search_docs` and `read_page`. It runs on your machine and reads the public docs; it needs no key.
+
+```bash
+curl -fsSLO https://docs.21id.uz/mcp/21id-docs-mcp.mjs   # read it before you run it
+claude mcp add 21id-docs -- node "$PWD/21id-docs-mcp.mjs"
+```
+
+For other clients:
+
+```json
+{ "mcpServers": { "21id-docs": { "command": "node", "args": ["/path/to/21id-docs-mcp.mjs"] } } }
+```

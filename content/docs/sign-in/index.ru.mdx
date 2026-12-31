@@ -1,0 +1,35 @@
+---
+title: "Быстрый старт"
+description: "Вход через 21ID одним тегом script."
+---
+
+## Четыре шага [#quickstart]
+
+1. Зарегистрируйте приложение в [тестовой консоли](/ru/console) или на [портале 21ID](https://app.21id.uz/). Укажите точный HTTPS-адрес возврата, политику конфиденциальности, условия и причину для каждого необязательного разрешения, кроме `offline_access`.
+2. Используйте **тестовый client ID**, он выдаётся сразу. Войти с ним можете только вы и приглашённые тестировщики, данные выдуманные.
+3. Вызывайте тестовые адреса `https://app.21id.uz/api/v1/sandbox/` с токеном этого клиента.
+4. После проверки переключитесь на рабочий client ID.
+
+## Кнопка
+
+Поставьте на страницу входа и на страницу возврата, обе на зарегистрированном домене.
+
+```html
+<script defer src="https://app.21id.uz/auth/static/button.js"
+        data-client-id="YOUR_CLIENT_ID"
+        data-redirect-uri="https://example.org/callback"
+        data-scope="openid profile"></script>
+<script>
+  // Register before the button script runs (use an external file if your CSP blocks inline code).
+  window.addEventListener("21id:success", ({ detail }) => console.log(detail.userinfo.sub));
+  window.addEventListener("21id:error", ({ detail }) => console.log(detail.code));
+</script>
+```
+
+`data-variant="2"` переносит логотип вправо. При CSP разрешите `https://app.21id.uz` в `script-src`, `style-src`, `img-src` и `https://auth.21id.uz` в `connect-src`.
+
+## Попробуйте
+
+Пример имитирует вход: ничего не уходит из браузера.
+
+<Example preset="signin" />

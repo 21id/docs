@@ -1,0 +1,185 @@
+---
+title: "Перенос приложения на хостинг 21ID"
+description: "Со своего сервера или другого хостинга: файлы, сервер, база, секреты, пакеты, домены и откат."
+---
+
+Хостинг 21ID раздаёт статические файлы с адреса `<slug>.21app.uz` и, если нужно, запускает один сервер на Bun с собственной базой SQLite и хранилищем ключей. Перед переносом проверьте, что приложение подходит.
+
+## Что должно подойти [#fit]
+
+| Приложение сейчас | На хостинге 21ID |
+| --- | --- |
+| Статический сайт или SPA | Работает: положите собранные файлы в папку `public` |
+| Страницы, собираемые на сервере | До сервера доходят только `/api/*` и расписания. Рисуйте страницы в браузере |
+| Сервер на Node, Python, Go и т. п. | Перепишите в один обработчик `fetch` для Bun на TypeScript или JavaScript |
+| WebSocket, server-sent events, потоковые ответы | Не поддерживаются: ответ сначала собирается целиком. Опрашивайте сервер |
+| Запись файлов на диск | Только 16 МБ в `/tmp`, пропадают при перезапуске. Храните данные в `db` или `kv` |
+| Фоновые процессы | Сервер останавливается после 5 минут без запросов. Используйте [расписания](/ru/mini-apps/data#schedules) |
+| Postgres, MySQL, Redis | Перенесите в SQLite и KV или оставьте и обращайтесь по HTTPS: исходящий HTTP(S) к публичным адресам работает, другие протоколы — нет |
+
+Все [ограничения](#limits) перечислены ниже.
+
+## Порядок действий [#order]
+
+1. Выполните `21id init my-app` в новой папке и перенесите туда код. `21id init` не перезаписывает файлы.
+2. Добейтесь работы в `21id dev`: локальный портал, выдуманный студент, настоящая база.
+3. В портале в настройках мини-приложения выберите *хостинг 21ID* и короткое имя.
+4. `21id login`, `21id link`, задайте секреты, `21id deploy`.
+5. Загрузите данные, проверьте приложение на `<slug>.21app.uz` и только потом переносите домен.
+
+Если мини-приложение с внешним адресом уже одобрено, переход на хостинг проверяется как любое изменение. До этого работает старый адрес, а деплой доступен только после одобрения. Поэтому сначала закончите шаг 2, сразу после одобрения задеплойте и загрузите данные и заложите короткий перерыв.
+
+## Файлы [#files]
+
+```text
+my-app/
+  21id.json        slug, app id, папка статики, файл сервера, расписания
+  public/          статика: index.html и всё, что он загружает
+  src/server.ts    сервер, собирается в один файл
+  vendor/21id-app  SDK (добавьте в git)
+  .env             секреты только для `21id dev`, не деплоятся
+```
+
+Без команды `build` CLI собирает каждый HTML-файл из `public` вместе с его скриптами и стилями. Если у вас фреймворк, укажите свою сборку и публикуйте её результат:
+
+```json
+{ "slug": "my-app", "public": "dist", "server": "src/server.ts", "build": "bun run build" }
+```
+
+На путь без файла отдаётся `index.html`, поэтому клиентские маршруты продолжают работать.
+
+## Обработчик сервера [#server]
+
+Экспортируйте объект с `fetch`. Порт открывать не нужно, путь запроса сохраняет префикс `/api/`. Маршрут Express вроде `app.get("/api/scores", …)` превращается в:
+
+```ts
+import { db, handleSession, session } from "@21id/app/server";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const signIn = await handleSession(request);
+    if (signIn) return signIn;
+
+    const me = await session(request);
+    if (!me) return Response.json({ error: "Sign in first" }, { status: 401 });
+
+    const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/api/scores") {
+      const { rows } = await db.query("SELECT points FROM scores WHERE sub = ?", [me.user.sub]);
+      return Response.json({ rows });
+    }
+    return new Response("Not found", { status: 404 });
+  },
+};
+```
+
+На странице входите через `connect()` из `@21id/app/client` и обращайтесь к своему API только через `app.fetch`. Не полагайтесь на cookie: внутри 21ID страница работает во фрейме.
+
+## Проверка данных запуска [#launch]
+
+На хостинге данные запуска проверяют `handleSession` и `session`: удалите свою проверку подписи, обмен токенов и хранилище сессий. Если часть приложения остаётся на вашем сервере, [проверяйте данные запуска там](/ru/mini-apps/verify).
+
+Ваши старые id пользователей 21ID не знает. `me.user.sub` — постоянный id студента, `me.user.nickname` — его логин в Школе 21: по нему можно один раз найти старый аккаунт и сохранить `sub`.
+
+## Перенос базы в SQLite [#database]
+
+Схема описывается в `db.migrate`: каждый id выполняется один раз, по порядку.
+
+```ts
+await db.migrate([
+  { id: "001_scores", sql: "CREATE TABLE scores (sub TEXT, login TEXT PRIMARY KEY, points INTEGER NOT NULL)" },
+]);
+```
+
+Что отличается в SQLite: нет типов даты и boolean (храните числа), `SERIAL` становится `INTEGER PRIMARY KEY`, параметры `$1` — `?`.
+
+Базу нельзя загрузить файлом. Загрузите строки через временный маршрут, защищённый секретом:
+
+```ts
+// До проверки сессии. После импорта удалите маршрут и секрет.
+if (request.method === "POST" && new URL(request.url).pathname === "/api/import") {
+  if (request.headers.get("x-import-token") !== secrets.require("IMPORT_TOKEN"))
+    return new Response("Forbidden", { status: 403 });
+  await migrate(); // ваш вызов db.migrate
+  const rows = (await request.json()) as { login: string; points: number }[];
+  await db.batch(rows.map((row) => ({
+    sql: "INSERT OR REPLACE INTO scores (login, points) VALUES (?, ?)",
+    params: [row.login, row.points],
+  })));
+  return Response.json({ imported: rows.length });
+}
+```
+
+Выгрузите старую таблицу в JSON-массив и отправьте со своего компьютера частями по 100 строк:
+
+```js
+// import.mjs: node import.mjs scores.json
+import { readFileSync } from "node:fs";
+
+const rows = JSON.parse(readFileSync(process.argv[2], "utf8"));
+for (let i = 0; i < rows.length; i += 100) {
+  const response = await fetch("https://my-app.21app.uz/api/import", {
+    method: "POST",
+    headers: { "x-import-token": process.env.IMPORT_TOKEN },
+    body: JSON.stringify(rows.slice(i, i + 100)),
+  });
+  if (!response.ok) throw new Error(`rows from ${i}: ${response.status}`);
+  await new Promise((done) => setTimeout(done, 1100)); // не больше 60 запросов в минуту
+}
+```
+
+## Кэш и Redis в KV [#kv]
+
+`kv.set(key, value, { ttl })`, `kv.get`, `kv.delete` и `kv.list({ prefix })` покрывают обычные ключи со сроком жизни. Значения — JSON. Списков, множеств и атомарных счётчиков нет: держите их в SQLite. Подробнее: [KV](/ru/mini-apps/data#kv).
+
+## Переменные окружения в секреты [#secrets]
+
+```bash
+21id secrets set API_KEY     # читает значение из stdin
+```
+
+```ts
+import { secrets } from "@21id/app/server";
+const key = secrets.require("API_KEY");
+```
+
+В именах — `A-Z`, цифры и `_`; `TWENTYONE_`, `BUN_`, `NODE_`, `*_PROXY`, `PATH` и `HOME` зарезервированы, такие переменные переименуйте. Для `21id dev` положите те же имена в `.env`.
+
+## Пакеты [#packages]
+
+Сборка не читает `node_modules`. Импортируйте npm-пакеты по URL с точной версией: они скачиваются при сборке и записываются в `21id.lock.json`:
+
+```ts
+import { z } from "https://esm.sh/zod@3.24.1";
+```
+
+Модули `node:` и `bun:` работают. Пакеты с нативным кодом — нет.
+
+## Домены [#domains]
+
+Сначала приложение отвечает на `<slug>.21app.uz`. Чтобы оставить свой домен, добавьте его, создайте записи, которые покажет 21ID, и подтвердите. За день до переключения уменьшите TTL в DNS.
+
+```bash
+21id domains add play.example.com
+21id domains verify play.example.com
+```
+
+Подробнее: [свои домены](/ru/mini-apps/hosting#domains).
+
+## Ограничения [#limits]
+
+| Что | Ограничение |
+| --- | --- |
+| Загрузка | 25 МБ; статика 20 МБ и 500 файлов; сервер 2 МБ; исходники 5 МБ |
+| Контейнер | 128 МБ памяти, четверть CPU, диск только для чтения, 16 МБ `/tmp` |
+| Запрос | 1 МБ на вход, 5 МБ на выход, 10 секунд, 20 одновременно, 60 в минуту на сессию или адрес |
+| База | 50 МБ; 2 секунды на вызов; 5000 строк и 5 МБ на результат; 100 запросов в batch |
+| KV | 10 МБ всего, 1 МБ на значение |
+| Секреты | 32 по 4 КБ |
+| Расписания | 5, не чаще раза в минуту, 60 секунд на запуск |
+
+## Откат [#rollback]
+
+Хранятся последние 5 версий. `21id rollback` возвращает предыдущую, `21id rollback 3` — указанную. Откат меняет только код и статику: база, KV и секреты остаются как есть, поэтому делайте миграции, с которыми переживёт и прошлая версия.
+
+Чтобы вернуться на свой сервер, снова укажите адрес в настройках мини-приложения. Не выключайте старый сервер и базу, пока не убедитесь, что всё работает.

@@ -1,0 +1,74 @@
+---
+title: "Data, packages and schedules"
+description: "SQLite, KV, npm packages through esm.sh, cron and secrets."
+---
+
+```ts
+import { db, kv } from "@21id/app/server";
+
+await db.migrate([{ id: "001_scores", sql: "CREATE TABLE scores (sub TEXT PRIMARY KEY, points INTEGER)" }]);
+await db.batch([
+  { sql: "INSERT OR IGNORE INTO scores VALUES (?, 0)", params: [sub] },
+  { sql: "UPDATE scores SET points = points + 1 WHERE sub = ?", params: [sub] },
+]);
+const { rows } = await db.query("SELECT points FROM scores WHERE sub = ?", [sub]);
+
+await kv.set("leader", { sub }, { ttl: 60 });
+await kv.get("leader");
+await kv.list({ prefix: "lead", limit: 100 });   // { keys, cursor }; pass cursor as `after`
+await kv.delete("leader");
+```
+
+## SQLite [#database]
+
+One private database per app, reached only through `db`. It survives deploys and rollbacks.
+
+- One statement per query with `?` parameters; `db.batch` runs up to 100 in one transaction.
+- `db.migrate` applies each migration id once, in order.
+- Refused: `ATTACH`, `DETACH`, `PRAGMA`, your own `BEGIN`/`COMMIT`/`SAVEPOINT`, `load_extension`.
+- 50 MB; 2 seconds per call; 5000 rows and 5 MB per result; 100 000 characters of SQL; 999 parameters.
+
+## KV [#kv]
+
+JSON values with an optional lifetime in seconds. Key 1–512 characters, value up to 1 MB, 10 MB in total; `kv.list` returns up to 1000 keys (100 by default).
+
+## Try a database
+
+<Example preset="notes" />
+
+## Platform data in your database [#platform-data]
+
+- [Moderated messages](/en/mini-apps/apis#moderated) are kept by 21ID, and deleting an account removes them there. Store only your own additions, such as a colour or a position, keyed by the message `id`. Do not copy texts or authors.
+- [Logtime](/en/mini-apps/apis#logtime-feedback) takes one call a week of data. Cache past weeks per student `sub`, and keep only what your app shows.
+
+## npm packages [#packages]
+
+Import by URL with an exact version. The CLI downloads at build time, records a hash in `21id.lock.json` and bundles the code: nothing is downloaded at run time.
+
+```ts
+import { z } from "https://esm.sh/zod@3.24.1";
+```
+
+Commit the lock file. If a module changes, the build stops; accept it with `21id build --update-lock`. Bare imports other than `@21id/app`, `node:` and `bun:` are refused.
+
+## Schedules [#schedules]
+
+Five-field cron in UTC, at most 5 entries, once a minute at most. The host sends `POST` with the header `x-21id-schedule`, which clients cannot forge: check it. A run has 60 seconds, does not overlap itself and has no student session.
+
+```json
+"schedules": [{ "cron": "*/15 * * * *", "path": "/api/sync" }]
+```
+
+```ts
+if (url.pathname === "/api/sync" && request.headers.has("x-21id-schedule")) { /* … */ }
+```
+
+## Secrets [#secrets]
+
+```bash
+21id secrets set API_KEY     # reads the value from stdin
+21id secrets list            # names only
+21id secrets rm API_KEY
+```
+
+Up to 32 secrets of 4 KB, encrypted on the host and given to the server as environment variables; a change restarts the app. Names use `A-Z`, digits and `_`; `TWENTYONE_`, `BUN_`, `NODE_`, `*_PROXY`, `PATH` and `HOME` are reserved. Never put a secret in `public/`.

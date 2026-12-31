@@ -1,0 +1,101 @@
+---
+title: "Старт за пять минут"
+description: "От пустой папки до опубликованного приложения."
+---
+
+Нужны [Bun](https://bun.sh) 1.4.5 или новее и аккаунт 21ID.
+
+1. **Зарегистрируйте приложение** на [портале 21ID](https://app.21id.uz/). В настройках мини-приложения выберите *хостинг 21ID* и короткое имя (slug).
+2. **Установите CLI и создайте проект.** `21id-cli` и `@21id/app` пока не в npm; `21id init` копирует SDK в `vendor/21id-app`, закоммитьте эту папку. Все способы [установить CLI](/ru/cli-sdk/cli#install) описаны там; Homebrew и curl заработают только после первого релиза, а пока ставьте из исходников:
+
+```bash
+git clone https://github.com/21id/serverless
+cd serverless
+bun install
+(cd packages/cli && bun link)
+cd ..
+21id init my-app
+cd my-app
+bun install
+```
+
+3. **Запустите локально**: `21id dev` открывает локальный портал с выдуманным студентом и настоящими SQLite и KV.
+4. **Войдите и свяжите**: `21id login`, затем `21id link`.
+5. **Опубликуйте**: `21id deploy`, затем `21id logs --follow`.
+6. **Отправьте на проверку** в портале. До одобрения открыть могут только вы, менеджеры и приглашённые тестировщики.
+
+## Структура проекта
+
+```text
+my-app/
+  21id.json        app settings
+  public/          static files (index.html, main.ts, …)
+  src/server.ts    optional server: export default { fetch(request) }
+  vendor/21id-app  the SDK, copied by `21id init` (commit it)
+  21id.lock.json   hashes of esm.sh modules (created by build)
+  .env             local secrets for `21id dev` (never deployed, keep out of git)
+```
+
+```json
+{
+  "appId": "00000000-0000-0000-0000-000000000000",
+  "slug": "my-app",
+  "public": "public",
+  "server": "src/server.ts",
+  "schedules": [{ "cron": "0 3 * * *", "path": "/api/nightly" }],
+  "scopes": ["school:read"]
+}
+```
+
+| Поле | Значение |
+| --- | --- |
+| `appId` | Ваше приложение 21ID. Записывает `21id link`. |
+| `slug` | 3–40 строчных букв, цифр или дефисов. |
+| `public` | Папка статики. Обязательно. |
+| `server` | Точка входа сервера. Необязательно. |
+| `build` | Своя команда сборки. Без неё CLI сам соберёт HTML и скрипты. |
+| `schedules` | До 5 [cron-задач](/ru/mini-apps/data#schedules). |
+| `scopes` | Только для `21id dev`. Студенты выдают разрешения, заданные в портале. |
+
+## Пример hello
+
+`examples/hello` в репозитории serverless показывает уровень студента и общую стену заметок. Просит `school:read`.
+
+```ts
+import { db, handleSession, kv, school21, session } from "@21id/app/server";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const signIn = await handleSession(request);   // answers /api/21id/session
+    if (signIn) return signIn;
+
+    const me = await session(request);             // checked with 21ID on every call
+    if (!me) return Response.json({ error: "Sign in first" }, { status: 401 });
+
+    // School 21 is limited, so cache the profile for ten minutes.
+    const key = `profile:${me.user.sub}`;
+    let profile = await kv.get(key);
+    if (!profile) {
+      profile = await school21("profile", me);
+      await kv.set(key, profile, { ttl: 600 });
+    }
+    const { rows } = await db.query("SELECT nickname, text FROM notes ORDER BY id DESC LIMIT 30");
+    return Response.json({ profile, notes: rows });
+  },
+};
+```
+
+В полном файле таблица создаётся через `db.migrate`. Страница подключается и вызывает свой API:
+
+```ts
+import { connect, theme } from "@21id/app/client";
+
+const app = await connect({ scope: "openid profile school:read" });
+if (app) {
+  document.documentElement.dataset.theme = theme();
+  document.querySelector("h1")!.textContent = `Hello, ${app.user.nickname}!`;
+  const home = await (await app.fetch("/api/home")).json();
+}
+```
+
+Чужой текст вставляйте через `textContent`, не как HTML.

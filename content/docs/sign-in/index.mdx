@@ -1,0 +1,35 @@
+---
+title: "Quick start"
+description: "Add Sign in with 21ID with one script tag."
+---
+
+## Four steps [#quickstart]
+
+1. Register your app in the [sandbox console](/en/console) or the [21ID portal](https://app.21id.uz/). Give the exact HTTPS callback URL, a privacy policy, terms, and a reason for each optional permission except `offline_access`.
+2. Use the **test client ID** you get at once. Only you and invited testers can sign in with it, and it returns made-up data.
+3. Call the test endpoints under `https://app.21id.uz/api/v1/sandbox/` with that client's access token.
+4. After review, switch to the production client ID.
+
+## The button
+
+Put this on the sign-in page and on the callback page, both on your registered origin.
+
+```html
+<script defer src="https://app.21id.uz/auth/static/button.js"
+        data-client-id="YOUR_CLIENT_ID"
+        data-redirect-uri="https://example.org/callback"
+        data-scope="openid profile"></script>
+<script>
+  // Register before the button script runs (use an external file if your CSP blocks inline code).
+  window.addEventListener("21id:success", ({ detail }) => console.log(detail.userinfo.sub));
+  window.addEventListener("21id:error", ({ detail }) => console.log(detail.code));
+</script>
+```
+
+Add `data-variant="2"` to put the logo on the right. With a CSP, allow `https://app.21id.uz` in `script-src`, `style-src`, `img-src`, and `https://auth.21id.uz` in `connect-src`.
+
+## Try it
+
+This example imitates the flow: nothing leaves your browser.
+
+<Example preset="signin" />

@@ -1,0 +1,101 @@
+---
+title: "Five-minute start"
+description: "From an empty folder to a deployed app."
+---
+
+You need [Bun](https://bun.sh) 1.4.5 or newer and a 21ID account.
+
+1. **Register an app** in the [21ID portal](https://app.21id.uz/). In its mini-app settings choose *21ID hosting* and pick a short name (slug).
+2. **Install the CLI and create a project.** `21id-cli` and `@21id/app` are not on npm yet; `21id init` copies the SDK into `vendor/21id-app`, so commit that folder. All ways to [install the CLI](/en/cli-sdk/cli#install) are listed there; Homebrew and curl work only after the first release is published, so until then install from source:
+
+```bash
+git clone https://github.com/21id/serverless
+cd serverless
+bun install
+(cd packages/cli && bun link)
+cd ..
+21id init my-app
+cd my-app
+bun install
+```
+
+3. **Run it locally**: `21id dev` opens a local portal with a made-up student and a real SQLite database and KV store.
+4. **Sign in and link**: `21id login`, then `21id link`.
+5. **Publish**: `21id deploy`, then `21id logs --follow`.
+6. **Submit for review** in the portal. Until approval only you, your managers and invited testers can open it.
+
+## Project layout
+
+```text
+my-app/
+  21id.json        app settings
+  public/          static files (index.html, main.ts, …)
+  src/server.ts    optional server: export default { fetch(request) }
+  vendor/21id-app  the SDK, copied by `21id init` (commit it)
+  21id.lock.json   hashes of esm.sh modules (created by build)
+  .env             local secrets for `21id dev` (never deployed, keep out of git)
+```
+
+```json
+{
+  "appId": "00000000-0000-0000-0000-000000000000",
+  "slug": "my-app",
+  "public": "public",
+  "server": "src/server.ts",
+  "schedules": [{ "cron": "0 3 * * *", "path": "/api/nightly" }],
+  "scopes": ["school:read"]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `appId` | Your 21ID app. `21id link` writes it. |
+| `slug` | 3–40 lowercase letters, digits or hyphens. |
+| `public` | Folder of static files. Required. |
+| `server` | Server entry file. Optional. |
+| `build` | Your own build command. Without it the CLI compiles the HTML entry points and their scripts. |
+| `schedules` | Up to 5 [cron entries](/en/mini-apps/data#schedules). |
+| `scopes` | Used by `21id dev` only. Students grant the permissions set in the portal. |
+
+## The hello example
+
+`examples/hello` in the serverless repository shows the student's level and a shared wall of notes. It asks for `school:read`.
+
+```ts
+import { db, handleSession, kv, school21, session } from "@21id/app/server";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const signIn = await handleSession(request);   // answers /api/21id/session
+    if (signIn) return signIn;
+
+    const me = await session(request);             // checked with 21ID on every call
+    if (!me) return Response.json({ error: "Sign in first" }, { status: 401 });
+
+    // School 21 is limited, so cache the profile for ten minutes.
+    const key = `profile:${me.user.sub}`;
+    let profile = await kv.get(key);
+    if (!profile) {
+      profile = await school21("profile", me);
+      await kv.set(key, profile, { ttl: 600 });
+    }
+    const { rows } = await db.query("SELECT nickname, text FROM notes ORDER BY id DESC LIMIT 30");
+    return Response.json({ profile, notes: rows });
+  },
+};
+```
+
+The full file also creates the table with `db.migrate`. The page connects, then calls its own API:
+
+```ts
+import { connect, theme } from "@21id/app/client";
+
+const app = await connect({ scope: "openid profile school:read" });
+if (app) {
+  document.documentElement.dataset.theme = theme();
+  document.querySelector("h1")!.textContent = `Hello, ${app.user.nickname}!`;
+  const home = await (await app.fetch("/api/home")).json();
+}
+```
+
+Insert other students' text with `textContent`, never as HTML.

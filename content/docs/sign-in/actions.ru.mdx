@@ -1,0 +1,45 @@
+---
+title: "Свои действия"
+description: "Разрешите другим приложениям делать что-то для студента в вашем сервисе."
+---
+
+<Flow>
+
+1. **Расписание → 21ID** просит `app.rooms.book`; студент видит это отдельным пунктом, по умолчанию не отмеченным.
+2. **Расписание → Переговорки** вызывает API переговорок с токеном студента.
+3. **Переговорки → 21ID** проверяют токен своим API-ключом.
+4. **Переговорки** бронируют комнату для `sub`.
+
+</Flow>
+
+## Поставщик
+
+1. В [консоли](/ru/console) создайте действие `book` со slug приложения, например `rooms`, с названиями и описаниями на всех пяти языках. Разрешение будет `app.rooms.book`.
+2. С тестовыми клиентами и **test** API-ключом оно работает сразу. Для прода отправьте на проверку. Одобренные действия не меняются.
+3. Создайте API-ключи (показываются один раз, только на сервере). `live` отвечает только по токенам настоящих студентов, `test` — только по тестовым. Создание и отзыв ключей и смена секретов требуют входа за последние 30 минут.
+4. Спрашивайте 21ID при каждом вызове:
+
+```python
+import os
+import httpx
+
+API_KEY = os.environ["ID21_API_KEY"]  # in production: a live key, 21key_live_…
+
+def student_for_booking(access_token: str) -> str:
+    info = httpx.post(
+        "https://app.21id.uz/api/v1/actions/introspect",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={"token": access_token},
+        timeout=5,
+    ).raise_for_status().json()
+    # Never act on a sandbox token in production.
+    if not info["active"] or info["sandbox"] or "app.rooms.book" not in info["scopes"]:
+        raise PermissionError("not allowed")
+    return info["sub"]  # also: client_id, client_name, scopes, expires_at
+```
+
+В `scopes` только ваши действия. Токен без них или с другой стороны live/test вернётся как `{"active": false}`.
+
+## Потребитель
+
+Добавьте `app.rooms.book` в разрешения с причиной, запросите в `scope`, обработайте отказ и вызывайте API поставщика с токеном студента. Адреса описывает поставщик.

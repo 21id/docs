@@ -1,0 +1,43 @@
+---
+title: "Проверка данных запуска"
+description: "Проверяйте подпись на сервере, прежде чем чему-то доверять."
+---
+
+`data` — компактный JWS с подписью Ed25519. Заголовок: `{"alg":"EdDSA","kid":"…","typ":"21id-launch+jwt"}`. Живёт 5 минут и меняется на сессию только один раз.
+
+| Claim | Значение |
+| --- | --- |
+| `iss` | `https://app.21id.uz` |
+| `aud` | id вашего приложения |
+| `sub` | Постоянный id студента, тот же, что при входе через 21ID |
+| `nickname`, `campus`, `wave` | Передаются всегда |
+| `iat`, `exp` | Время выпуска и `iat + 300` |
+| `jti` | Уникальный id запуска |
+| `sandbox` | `true`, когда неопубликованное приложение открывает владелец, менеджер или тестировщик |
+| `lang` | `en`, `ru`, `uz`, `uz_new` или `tg` |
+| `scopes` | Разрешения этого запуска |
+| прочие | По согласованным scopes: `name`, `surname`, `parallel`, `email`, `phone_number`, `telegram_id` и синонимы |
+
+<Callout type="warn">Не доверяйте тому, что страница раскодировала из `data`. Проверяйте подпись на сервере.</Callout>
+
+## Шаги [#verify]
+
+Открытые ключи: `https://app.21id.uz/.well-known/21id-launch-keys.json` (JWKS). Проверьте по порядку: `alg` и `typ`, ключ по `kid`, подпись, `iss`, `aud`, `exp` и `iat` (допуск 30 с), затем что `jti` новый. Ключи меняются: при неизвестном `kid` загрузите заново.
+
+### Bun, with the SDK
+
+<include lang="ts">../../../snippets/verify.ts</include>
+
+### Node.js, no packages
+
+<include lang="js">../../../snippets/verify.mjs</include>
+
+### Python
+
+<include lang="python">../../../snippets/verify.py</include>
+
+## Тестовые векторы [#vectors]
+
+Подписаны тем же кодом, что и в 21ID, открытым тестовым ключом. Передайте `keys` и `now` своему проверщику: каждый случай должен дать результат из `expect`.
+
+<include lang="json">../../../snippets/vectors.json</include>

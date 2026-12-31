@@ -1,0 +1,1 @@
+{ "title": "Sign in with 21ID", "description": "OAuth and OpenID Connect", "root": true, "pages": ["index","oauth","permissions","qr-device","messages","actions","errors"] }

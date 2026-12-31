@@ -1,0 +1,215 @@
+---
+title: "CLI"
+description: "Install 21id, deploy your first mini-app, and every command and option."
+---
+
+`21id` creates, runs and deploys [mini-apps](/en/mini-apps) from your terminal. It runs on macOS and Linux (arm64 and x64); on Windows use WSL.
+
+## Install [#install]
+
+<Callout type="warn">
+`21id` has no published release yet, so only [installing from source](#from-source) works. The Homebrew and curl commands and the release checks below are for after the first release. Parts marked **not released yet** are also missing from the `main` branch that you install from source.
+</Callout>
+
+### Homebrew (not released yet)
+
+```bash
+brew install 21id/tap/id21
+```
+
+The formula is called `id21` (Homebrew names cannot start with a digit). The command it installs is `21id`.
+
+### curl (not released yet)
+
+```bash
+curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | sh
+```
+
+The script detects your computer, downloads the build for it, and installs only if the download matches the SHA-256 published with the release. It installs into `~/.local/bin` without `sudo` and never edits your shell profile: if that folder is not on your `PATH`, it prints the line to add.
+
+| Variable | Meaning |
+| --- | --- |
+| `TWENTYONE_INSTALL_DIR` | Folder for `21id` (default `~/.local/bin`) |
+| `TWENTYONE_VERSION` | A version such as `0.1.0` (default: latest) |
+| `TWENTYONE_DOWNLOAD_URL` | A mirror of the releases page (https, or this computer) |
+
+Set them for `sh`, not for `curl`:
+
+```bash
+curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | TWENTYONE_VERSION=0.1.0 sh
+```
+
+To read the script before running it, download it first, then `sh install.sh`.
+
+The builds are standalone: they need neither Bun nor Node. Linux builds need glibc, so musl systems such as Alpine are not supported.
+
+### What the checksum proves (not released yet) [#verify]
+
+The checksum comes from the same release as the download. It catches a damaged or swapped file, but not a release that somebody with access to the repository replaced as a whole. For the stronger check, verify the build attestation, which proves the archive was built by this repository's release workflow. It needs the [GitHub CLI](https://cli.github.com); pick the archive for your computer:
+
+```bash
+gh release download cli-v0.1.0 --repo 21id/serverless --pattern '21id-darwin-arm64.tar.gz'
+gh attestation verify 21id-darwin-arm64.tar.gz --repo 21id/serverless \
+  --signer-workflow 21id/serverless/.github/workflows/release-cli.yml
+tar -xzf 21id-darwin-arm64.tar.gz && mv 21id ~/.local/bin/
+```
+
+### From source [#from-source]
+
+Needs [Bun](https://bun.sh) 1.4.5 or newer.
+
+```bash
+git clone https://github.com/21id/serverless
+cd serverless && bun install
+cd packages/cli && bun link   # puts `21id` on your PATH
+```
+
+## First deploy [#first-deploy]
+
+1. Register your app at [app.21id.uz](https://app.21id.uz) and choose 21ID hosting for it.
+2. Sign in: `21id login`. Open the address it shows and confirm the code.
+3. Create a project: `21id init my-app && cd my-app`.
+4. Connect it to the app: `21id link` (add the app's slug if you have several hosted apps).
+5. Try it locally: `21id dev`, then stop it with Ctrl+C.
+6. Publish: `21id deploy`. The address of the app is printed.
+
+## Interactive screen [#screen]
+
+<Callout type="warn">
+Not released yet: in the build from `main`, `21id` without arguments prints the help, there are no colors or progress line, and `--version` does not exist. The `widgets` field of `21id.json` is ignored.
+</Callout>
+
+Run `21id` without arguments in a terminal. The screen shows whether you are signed in and which project the current folder holds, and offers the actions that apply. Move with ↑ ↓ (or `j` `k`), run with Enter, leave with `q` or Esc.
+
+The screen, colors, check marks and progress line appear only for a person at a terminal. When input or output is not a terminal, or `CI` or `NO_COLOR` is set, or `TERM=dumb`, or you pass `--json`, output is plain text, and `21id` without arguments prints the help.
+
+## Commands [#commands]
+
+| Command | What it does |
+| --- | --- |
+| `21id login [--issuer url] [--api url] [--deploy url]` | Sign in with a device code |
+| `21id logout` | Revoke the tokens at 21ID and remove them ([details](#logout)) |
+| `21id whoami` | Show the signed-in student |
+| `21id apps` | List your 21ID apps |
+| `21id init [folder] [--slug s] [--app id] [--template starter]` | Create a small working app. Never overwrites files. |
+| `21id link [app]` | Connect the folder to a hosted app (id or slug) |
+| `21id dev [--port 4321] [--no-open]` | Run locally with a fake student |
+| `21id build [--update-lock]` | Build into `.21id/out` |
+| `21id deploy [--update-lock]` | Build and publish, with the source |
+| `21id rollback [version]` | Serve an earlier version |
+| `21id logs [--follow]` | Server logs |
+| `21id api-logs` | 21ID and School 21 calls the app made |
+| `21id secrets list` | Names of the server secrets |
+| `21id secrets set <NAME> [value]` | Save a secret. Without a value it is read from standard input, which keeps it out of shell history. |
+| `21id secrets rm <NAME>` | Remove a secret |
+| `21id domains list` / `add` / `verify` / `rm <domain>` | Custom domains and their DNS records |
+| `21id open [--no-open]` | Open the app in the browser |
+
+## Options [#options]
+
+| Option | Meaning |
+| --- | --- |
+| `--json` | Machine-readable output; never waits for a person |
+| `--app <id>` | Use this app instead of the one in `21id.json` |
+| `--dir <folder>` | Project folder (default: current) |
+| `--slug`, `--template` | For `init` |
+| `--issuer`, `--api`, `--deploy` | For `login` to another 21ID installation |
+| `--port <number>` | Portal port of `dev`; the app uses the next one |
+| `--follow`, `-f` | Keep printing new log entries |
+| `--no-open` | Do not open a browser |
+| `--update-lock` | Accept changed esm.sh modules |
+| `--help`, `-h` | Show the help |
+| `--version` | Show the version |
+
+Exit codes: `0` done, `1` failed, `2` wrong usage. The interactive screen exits with `130` on Ctrl+C.
+
+## Signing in [#sign-in]
+
+`login` uses the device flow of the public client `21id-cli` with scopes `openid profile offline_access apps:manage`. The page shows where the request came from: **never approve a code somebody else sent you**. The screen lists **Manage your apps** as needed for this sign-in; to refuse it, press **Cancel**. **Allow ongoing access** is optional and unticked: without it you are asked to sign in again as soon as the token expires. `deploy`, `rollback` and secret changes need a sign-in from the last 30 minutes; otherwise the CLI asks you to sign in again.
+
+## Sign out [#logout]
+
+<Callout type="warn">
+Not released yet: the build from `main` revokes only the refresh token, so without ongoing access the access token keeps working until it expires, and `--json` prints no `revoked` or `validUntil`.
+</Callout>
+
+`21id logout` revokes the access token, and the refresh token if you allowed ongoing access, then removes `token.json`. If 21ID cannot be reached, the file is still removed and the CLI says how long a copy of the token could keep working: until the access token expires (at most 1 hour), or up to 30 days with ongoing access. To end it at once, use **End all sessions** in the security settings of 21ID. The exit code stays `0`; with `--json`, scripts read `revoked` (and `validUntil` without ongoing access).
+
+## Configuration [#configuration]
+
+### 21id.json
+
+| Field | Meaning |
+| --- | --- |
+| `slug` | Required. 3-40 lowercase letters, digits or hyphens. |
+| `public` | Required. Folder of static files. |
+| `server` | Server entry file that exports `{ fetch }` |
+| `build` | Your own build command; then `public` is published as it is |
+| `appId` | The linked app, written by `link` |
+| `scopes` | Permissions that `dev` grants the fake student |
+| `schedules` | Up to 5 `{ "cron", "path" }`; the path is under `/api/` and a server is required |
+| `widgets` | Parts of the app for the 21ID main screen |
+
+Without `build`, HTML pages and their TypeScript are bundled for you. Import npm packages as `https://esm.sh/<name>@<x.y.z>`; `21id.lock.json` pins what was downloaded, so commit it.
+
+Limits: static files 20 MB and 500 files, server bundle 2 MB, source 5 MB and 500 files, upload 25 MB.
+
+`deploy` also uploads the source. Hidden files (including `.env`), `node_modules`, `dist`, `temp-*`, keys, databases, credential files and what `.gitignore` lists are left out.
+
+### Local development
+
+`21id dev` serves a portal page on the given port and the app on the next one, rebuilds when files change, reads secrets from `.env` in the project and keeps data in `.21id/dev`. It never calls 21ID or School 21.
+
+### Environment
+
+| Variable | Meaning |
+| --- | --- |
+| `TWENTYONE_CONFIG_DIR` | Where the token is kept (default `$XDG_CONFIG_HOME/21id`, else `~/.config/21id`, file `token.json`, mode 0600) |
+| `CI`, `NO_COLOR` | Plain output |
+
+No environment variable changes where your token is sent: only the `login` options do.
+
+## Use in CI [#ci]
+
+`21id build` needs no sign-in, so CI can check that a project builds. Until there is a release, run the CLI from a clone (the job needs Bun):
+
+```bash
+git clone https://github.com/21id/serverless /tmp/21id
+(cd /tmp/21id && bun install)
+bun /tmp/21id/packages/cli/src/bin.ts build --json
+```
+
+Check out a fixed commit in that clone and commit `21id.lock.json`. **Deploying from CI is not supported yet**: the only way to sign in is the device code confirmed by a person, and deploying needs a recent sign-in. Do not copy your `token.json` into CI.
+
+## Update [#update]
+
+- Homebrew (after the first release): `brew update && brew upgrade id21`.
+- curl (after the first release): run the install command again. Set `TWENTYONE_VERSION` to go to a particular version.
+- From source: `git pull && bun install`.
+
+## Uninstall [#uninstall]
+
+Run `21id logout` first to revoke the token. Then:
+
+- Homebrew (after the first release): `brew uninstall id21`.
+- curl (after the first release): `curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | sh -s -- --uninstall` (add the same `TWENTYONE_INSTALL_DIR` if you set one).
+- From source: `bun unlink` in `packages/cli`.
+
+Your projects stay. To remove the settings too: `rm -rf ~/.config/21id`.
+
+## Troubleshooting [#troubleshooting]
+
+| Message or problem | What to do |
+| --- | --- |
+| `command not found: 21id` | Add the install folder to `PATH` (the installer printed the line), then open a new terminal |
+| `checksum mismatch` | Nothing was installed. Try again; if it repeats, do not use that download and report it |
+| `musl Linux … is not supported` | Use a glibc distribution |
+| `You are not logged in` / `Your login expired` | `21id login` |
+| `This action needs a fresh sign-in` | `21id login`, then retry |
+| `This login is not allowed to manage your apps` | `21id login` and accept **Manage your apps** on the sign-in screen |
+| `Your login is not for …` | Sign in again with the `--issuer`, `--api` and `--deploy` of that installation |
+| `This project is not linked to a 21ID app` | `21id link` |
+| `has no exact version` | Write the import as `https://esm.sh/<name>@<x.y.z>` |
+| `no longer matches 21id.lock.json` | If you expected the change, run with `--update-lock` and review the difference |
+| `dev` cannot start on its port | Choose another with `--port` |
+| The terminal looks broken | Run `reset` |

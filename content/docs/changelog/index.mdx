@@ -1,0 +1,44 @@
+---
+title: "Changelog"
+description: "What changed for developers and students."
+---
+
+Dates are when the change was committed, not when it reached a server. No version has been released yet: no GitHub release, no npm package.
+
+## 2026-12-31 [#changelog]
+
+**Not released yet.**
+
+- Mini-apps with an administrator's grant can send [moderated messages](/en/mini-apps/apis#moderated): signed or secret thanks and greetings, and tree items.
+- New permissions for mini-apps: the student's own [logtime and feedback ratings](/en/mini-apps/apis#logtime-feedback), without reviewer identities.
+
+## 2026-12-29 [#2026-12-29]
+
+**Not released yet:** not merged into the main branches.
+
+- Mini-apps can offer [widgets](/en/mini-apps/widgets) for the main screen.
+- `21id-cli` 0.1.0: a curl installer and Homebrew formula (no release published), an interactive screen, and `21id logout` also revokes the access token.
+- Terminals and door cameras recognise you by default after a new Face ID setup; [you can turn it off](/en/security/face-id#terminals). Earlier setups without it stay off.
+- Messages from apps are on by default; a send to a student who turned them off answers [`recipient_refused`](/en/sign-in/messages#refused).
+- Hosted mini-apps no longer register a redirect URI for direct visits, and students return to the page they opened.
+- Communities are public or private, can have a logo, and private Telegram links are shown only to members and those who run them.
+- The portal has a separate Profile section, Settings in four parts, and a skippable first-sign-in setup.
+- An app and its mini-app can be [created in one request](/en/mini-apps#create).
+- Signing out covers every account linked in the browser; confirming it is you no longer switches account.
+
+## 2026-12-27 [#2026-12-27]
+
+- A student with an open portal session is not asked to sign in again when an app starts a sign-in.
+
+## 2026-12-26 [#2026-12-26]
+
+- New documentation site: sections, search, live playground, Markdown for every page and AI tools.
+- Mini-apps with hosting, `21id-cli` and the `@21id/app` SDK, available [from source](/en/cli-sdk/cli#from-source).
+- Standard claims `preferred_username`, `given_name`, `family_name`, `email`, `phone_number`. The old names still work.
+
+## 2026-12-25 [#2026-12-25]
+
+- New permissions: directory, contacts, communities, card, school data and delegated messages, under `/api/v1`.
+- Apps can offer actions to other apps, with live and test API keys and token introspection.
+- Confidential clients and device flow can be chosen at registration.
+- Face ID works as a sign-in method for apps.

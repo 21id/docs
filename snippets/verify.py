@@ -23,6 +23,7 @@ def _key_for(kid):
     age = time.time() - _cache["at"]
     # Refresh every 5 minutes, or at most every 30 s for an unknown (rotated) key.
     if age > 300 or (not find() and age > 30):
+        # KEYS_URL is a constant https address, not user input.
         with urlopen(KEYS_URL, timeout=5) as response:
             _cache.update(keys=json.load(response)["keys"], at=time.time())
     return find()

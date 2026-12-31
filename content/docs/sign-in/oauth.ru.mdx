@@ -1,0 +1,167 @@
+---
+title: "Код авторизации с PKCE"
+description: "Подойдёт любая OAuth-библиотека. Все клиенты используют PKCE S256."
+---
+
+<Flow>
+
+1. **Приложение → 21ID** отправляет студента на `/oauth2/auth` со `state`, `nonce` и PKCE challenge.
+2. **21ID → Студент** просит войти и одобрить разрешения.
+3. **21ID → Приложение** возвращает одноразовый `code`.
+4. **Приложение → 21ID** меняет `code` и PKCE verifier на токены в `/oauth2/token`.
+5. **Приложение** проверяет ID-токен и открывает сессию для `sub`.
+
+</Flow>
+
+Студент, уже вошедший в портал в этом браузере, не видит страницу входа; согласие работает как прежде. Передайте `prompt=login` или `max_age`, чтобы получить страницу входа.
+
+## Адреса [#code]
+
+| | |
+| --- | --- |
+| Issuer | `https://auth.21id.uz` |
+| Discovery | `https://auth.21id.uz/.well-known/openid-configuration` |
+| Authorize | `GET https://auth.21id.uz/oauth2/auth` |
+| Token | `POST https://auth.21id.uz/oauth2/token` |
+| User info | `GET https://auth.21id.uz/userinfo` |
+| Revoke | `POST https://auth.21id.uz/oauth2/revoke` |
+| Logout | `GET https://auth.21id.uz/oauth2/sessions/logout` |
+| Keys (JWKS) | `GET https://auth.21id.uz/.well-known/jwks.json` |
+| Device authorization | `POST https://auth.21id.uz/oauth2/device/auth` ([device flow](/ru/sign-in/qr-device)) |
+
+## Сервер на JavaScript
+
+Рекомендуемый вариант. [openid-client](https://github.com/panva/openid-client) 6 создаёт `state`, `nonce` и пару PKCE и проверяет ID-токен. `session` — серверная сессия этого браузера (или подписанная и зашифрованная cookie).
+
+```js
+// npm install openid-client
+import * as client from "openid-client";
+
+const redirectUri = "https://example.org/callback";
+const config = await client.discovery(new URL("https://auth.21id.uz"), "YOUR_CLIENT_ID",
+  undefined, client.None()); // confidential: client.ClientSecretBasic(process.env.CLIENT_SECRET)
+client.enableNonRepudiationChecks(config); // also verify the ID token signature with the JWKS
+
+export async function login(session) {
+  const tx = { verifier: client.randomPKCECodeVerifier(), state: client.randomState(), nonce: client.randomNonce() };
+  session.oauth = tx;
+  return Response.redirect(client.buildAuthorizationUrl(config, {
+    redirect_uri: redirectUri, scope: "openid profile", state: tx.state, nonce: tx.nonce,
+    code_challenge: await client.calculatePKCECodeChallenge(tx.verifier), code_challenge_method: "S256",
+  }));
+}
+
+export async function callback(request, session) {
+  const tx = session.oauth;
+  delete session.oauth;
+  if (!tx) throw new Error("no sign-in in progress");
+  // request.url must be the public address: the redirect_uri is taken from it.
+  const tokens = await client.authorizationCodeGrant(config, new URL(request.url), {
+    pkceCodeVerifier: tx.verifier, expectedState: tx.state, expectedNonce: tx.nonce, idTokenExpected: true,
+  });
+  session.sub = tokens.claims().sub; // signature, issuer, audience, expiry and nonce checked
+}
+```
+
+## Только браузер (публичный клиент)
+
+[oauth4webapi](https://github.com/panva/oauth4webapi) 3 работает на странице. Она проверяет `state`, а также issuer, audience, срок и `nonce` ID-токена. Подпись здесь **не** проверяется: `auth.21id.uz` не даёт вашему origin читать discovery и ключи (нет CORS-заголовков), поэтому адреса прописаны явно. Токен приходит прямо из token endpoint по TLS, и OpenID Connect допускает это для вашей собственной страницы. Сервер никогда не должен доверять ID-токену, присланному браузером, без проверки подписи: используйте серверный вариант выше.
+
+```js
+// npm install oauth4webapi
+import * as oauth from "oauth4webapi";
+
+const as = {
+  issuer: "https://auth.21id.uz",
+  authorization_endpoint: "https://auth.21id.uz/oauth2/auth",
+  token_endpoint: "https://auth.21id.uz/oauth2/token",
+};
+const client = { client_id: "YOUR_CLIENT_ID" };
+const redirectUri = "https://example.org/callback";
+
+export async function signIn() {
+  const tx = {
+    state: oauth.generateRandomState(),
+    nonce: oauth.generateRandomNonce(),
+    verifier: oauth.generateRandomCodeVerifier(),
+  };
+  sessionStorage.setItem("oauth", JSON.stringify(tx));
+  const url = new URL(as.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: client.client_id, redirect_uri: redirectUri, response_type: "code", scope: "openid profile",
+    state: tx.state, nonce: tx.nonce,
+    code_challenge: await oauth.calculatePKCECodeChallenge(tx.verifier), code_challenge_method: "S256",
+  });
+  location.assign(url);
+}
+
+export async function finish() {
+  const tx = JSON.parse(sessionStorage.getItem("oauth"));
+  sessionStorage.removeItem("oauth");
+  if (!tx) throw new Error("no sign-in in progress");
+  const params = oauth.validateAuthResponse(as, client, new URL(location.href), tx.state);
+  const response = await oauth.authorizationCodeGrantRequest(as, client, oauth.None(), params, redirectUri, tx.verifier);
+  const tokens = await oauth.processAuthorizationCodeResponse(as, client, response, {
+    expectedNonce: tx.nonce, requireIdToken: true,
+  });
+  return { tokens, claims: oauth.getValidatedIdTokenClaims(tokens) };
+}
+```
+
+## Python
+
+```python
+# pip install authlib httpx starlette itsdangerous
+from authlib.integrations.starlette_client import OAuth
+
+oauth = OAuth()
+oauth.register(
+    "id21",
+    client_id="YOUR_CLIENT_ID",
+    server_metadata_url="https://auth.21id.uz/.well-known/openid-configuration",
+    client_kwargs={"scope": "openid profile", "code_challenge_method": "S256",
+                   "token_endpoint_auth_method": "none"},
+)
+
+async def login(request):
+    return await oauth.id21.authorize_redirect(request, "https://example.org/callback")
+
+async def callback(request):
+    token = await oauth.id21.authorize_access_token(request)  # checks signature, issuer, audience, expiry, nonce
+    request.session["sub"] = token["userinfo"]["sub"]
+```
+
+## Confidential-клиенты
+
+Выберите `confidential` при регистрации и создайте секрет в консоли: он показывается один раз. После снятия блокировки у приложения новый клиент: `secret_rotation_required` равен `true`, пока вы не создадите новый секрет. Передавайте его через HTTP Basic вместе с PKCE и никогда не кладите в браузер или телефон.
+
+```bash
+curl -u "$CLIENT_ID:$CLIENT_SECRET" "https://auth.21id.uz/oauth2/token" \
+  -d grant_type=authorization_code \
+  -d code="$CODE" \
+  -d redirect_uri="https://example.org/callback" \
+  -d code_verifier="$CODE_VERIFIER"
+```
+
+## Обновление
+
+Запросите `offline_access`, чтобы работать без студента. Отправляйте `grant_type=refresh_token` и сохраняйте новый refresh-токен из ответа.
+
+## Отзыв, выход и ключи [#lifecycle]
+
+### Отзыв токена [#revoke]
+
+```bash
+curl "https://auth.21id.uz/oauth2/revoke" -d client_id="$CLIENT_ID" -d token="$REFRESH_TOKEN"
+# confidential client: curl -u "$CLIENT_ID:$CLIENT_SECRET" … -d token="$REFRESH_TOKEN"
+```
+
+Передайте access- или refresh-токен: перестанут действовать оба токена этого входа. Ответ — `200` с пустым телом, в том числе для неизвестного или уже отозванного токена. Отозвать можно только токены своего приложения.
+
+### Выход [#logout]
+
+Направьте браузер на `https://auth.21id.uz/oauth2/sessions/logout`. Студент подтверждает выход и попадает на страницу 21ID «вы вышли». Приложения не могут зарегистрировать `post_logout_redirect_uri` или адреса уведомлений о выходе, поэтому не передавайте его и не ждите уведомления. Завершается только сеанс сервиса входа: ваши токены не отзываются, сессия вашего приложения не заканчивается, из портала 21ID студент не выходит. Сначала отзовите токен и удалите свою сессию.
+
+### Ключи и discovery [#jwks]
+
+ID-токены подписаны RS256. Выбирайте ключ из `https://auth.21id.uz/.well-known/jwks.json` по `kid` и загружайте файл заново, когда встретите неизвестный `kid`; библиотеки OpenID делают это сами. Access-токены непрозрачные: не декодируйте их. Discovery по адресу `https://auth.21id.uz/.well-known/openid-configuration` описывает весь сервер входа и перечисляет типы grant, которые приложениям не выдаются. Приложения используют code flow с PKCE `S256`, refresh-токены и, если включён, device flow. Читайте оба файла с сервера, а не из браузера.

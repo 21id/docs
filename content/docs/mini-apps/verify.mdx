@@ -1,0 +1,43 @@
+---
+title: "Verify launch data"
+description: "Check the signature on your server before you trust anything."
+---
+
+`data` is a compact JWS signed with Ed25519. Header: `{"alg":"EdDSA","kid":"…","typ":"21id-launch+jwt"}`. It lives 5 minutes and can be exchanged for a session only once.
+
+| Claim | Meaning |
+| --- | --- |
+| `iss` | `https://app.21id.uz` |
+| `aud` | Your app id |
+| `sub` | Stable student id, the same as in Sign in with 21ID |
+| `nickname`, `campus`, `wave` | Always sent |
+| `iat`, `exp` | Issued at, and `iat + 300` |
+| `jti` | Unique launch id |
+| `sandbox` | `true` when an owner, manager or tester opens an unlisted app |
+| `lang` | `en`, `ru`, `uz`, `uz_new` or `tg` |
+| `scopes` | Permissions of this launch |
+| other | For consented scopes: `name`, `surname`, `parallel`, `email`, `phone_number`, `telegram_id` and aliases |
+
+<Callout type="warn">Never trust anything the page decoded from `data`. Verify the signature on your server.</Callout>
+
+## Steps [#verify]
+
+Public keys: `https://app.21id.uz/.well-known/21id-launch-keys.json` (JWKS). Check, in order: `alg` and `typ`, the key named by `kid`, the signature, `iss`, `aud`, `exp` and `iat` (30 s of clock skew), then that `jti` is new. Keys rotate: refetch on an unknown `kid`.
+
+### Bun, with the SDK
+
+<include lang="ts">../../../snippets/verify.ts</include>
+
+### Node.js, no packages
+
+<include lang="js">../../../snippets/verify.mjs</include>
+
+### Python
+
+<include lang="python">../../../snippets/verify.py</include>
+
+## Test vectors [#vectors]
+
+Signed by the same code 21ID uses, with a public test key. Pass `keys` and `now` to your verifier: each case must give the result in `expect`.
+
+<include lang="json">../../../snippets/vectors.json</include>

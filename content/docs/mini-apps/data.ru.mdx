@@ -1,0 +1,74 @@
+---
+title: "Данные, пакеты и расписания"
+description: "SQLite, KV, npm-пакеты через esm.sh, cron и секреты."
+---
+
+```ts
+import { db, kv } from "@21id/app/server";
+
+await db.migrate([{ id: "001_scores", sql: "CREATE TABLE scores (sub TEXT PRIMARY KEY, points INTEGER)" }]);
+await db.batch([
+  { sql: "INSERT OR IGNORE INTO scores VALUES (?, 0)", params: [sub] },
+  { sql: "UPDATE scores SET points = points + 1 WHERE sub = ?", params: [sub] },
+]);
+const { rows } = await db.query("SELECT points FROM scores WHERE sub = ?", [sub]);
+
+await kv.set("leader", { sub }, { ttl: 60 });
+await kv.get("leader");
+await kv.list({ prefix: "lead", limit: 100 });   // { keys, cursor }; pass cursor as `after`
+await kv.delete("leader");
+```
+
+## SQLite [#database]
+
+Одна приватная база на приложение, доступ только через `db`. Переживает деплой и откат.
+
+- Один запрос за вызов с параметрами `?`; `db.batch` выполняет до 100 запросов в одной транзакции.
+- `db.migrate` применяет каждую миграцию один раз по порядку.
+- Запрещены `ATTACH`, `DETACH`, `PRAGMA`, свои `BEGIN`/`COMMIT`/`SAVEPOINT`, `load_extension`.
+- 50 МБ; 2 секунды на вызов; 5000 строк и 5 МБ на ответ; 100 000 символов SQL; 999 параметров.
+
+## KV [#kv]
+
+JSON-значения с необязательным сроком жизни в секундах. Ключ 1–512 символов, значение до 1 МБ, всего 10 МБ; `kv.list` отдаёт до 1000 ключей (по умолчанию 100).
+
+## Попробуйте базу
+
+<Example preset="notes" />
+
+## Данные платформы в вашей базе [#platform-data]
+
+- [Сообщения с модерацией](/ru/mini-apps/apis#moderated) хранит 21ID, и удаление аккаунта удаляет их там. Храните только свои дополнения, например цвет или место, по `id` сообщения. Не копируйте тексты и авторов.
+- [Логтайм](/ru/mini-apps/apis#logtime-feedback) читается по вызову на неделю. Кэшируйте прошедшие недели по `sub` студента и храните только то, что показывает приложение.
+
+## npm-пакеты [#packages]
+
+Импортируйте по URL с точной версией. CLI скачивает при сборке, пишет хеш в `21id.lock.json` и упаковывает код: во время работы ничего не загружается.
+
+```ts
+import { z } from "https://esm.sh/zod@3.24.1";
+```
+
+Коммитьте lock-файл. Если модуль изменился, сборка остановится; примите изменение через `21id build --update-lock`. Голые импорты, кроме `@21id/app`, `node:` и `bun:`, запрещены.
+
+## Расписания [#schedules]
+
+Cron из пяти полей в UTC, не больше 5 задач и не чаще раза в минуту. Хост шлёт `POST` с заголовком `x-21id-schedule`, клиент его подделать не может — проверяйте. На запуск 60 секунд, запуски не пересекаются, сессии студента нет.
+
+```json
+"schedules": [{ "cron": "*/15 * * * *", "path": "/api/sync" }]
+```
+
+```ts
+if (url.pathname === "/api/sync" && request.headers.has("x-21id-schedule")) { /* … */ }
+```
+
+## Секреты [#secrets]
+
+```bash
+21id secrets set API_KEY     # reads the value from stdin
+21id secrets list            # names only
+21id secrets rm API_KEY
+```
+
+До 32 секретов по 4 КБ, шифруются на хосте и передаются серверу переменными окружения; изменение перезапускает приложение. В именах `A-Z`, цифры и `_`; `TWENTYONE_`, `BUN_`, `NODE_`, `*_PROXY`, `PATH`, `HOME` зарезервированы. Не кладите секреты в `public/`.

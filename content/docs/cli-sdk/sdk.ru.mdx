@@ -1,0 +1,73 @@
+---
+title: "SDK"
+description: "Браузерная и серверная части @21id/app."
+---
+
+## Браузер: @21id/app/client [#client]
+
+| Функция | Результат |
+| --- | --- |
+| `connect({ scope? })` | Входит обоими способами и возвращает `{ user, fetch }` или `null`, пока браузер уходит на вход. `fetch` ходит только на ваш origin и один раз перевходит при 401. Нужен `handleSession`. |
+| `launch({ timeout? })` | `{ data, theme, lang, safeArea }` внутри 21ID, иначе `null` (ждёт 3000 мс) |
+| `theme()` | `"light"` или `"dark"` |
+| `close()` | Закрывает окно приложения |
+| `openLink(url)` | Открывает HTTPS-ссылку |
+| `signIn({ clientId, redirectUri?, scope?, issuer?, fetch? })` | Вход с PKCE; `{ accessToken, idToken? }` после возврата, `null`, пока браузер уходит. `redirectUri` по умолчанию — корень сайта, страница, с которой ушли, восстанавливается; со своим `redirectUri` не восстанавливается. В `main` по умолчанию берётся путь текущей страницы и ничего не восстанавливается. ID-токен не проверяется: прежде чем доверять ему, проверьте его на сервере |
+
+В [песочнице кода](/ru/playground) `signIn` не требует client ID и возвращает ещё `claims` и `scope`: это имитация.
+
+## Виджеты: @21id/app/widget [#widget]
+
+`connectWidget()` работает на странице виджета: см. [виджеты](/ru/mini-apps/widgets#sdk). Ещё не выпущено: в SDK из `main` нет модуля виджетов.
+
+```ts
+connectWidget<T>(): Promise<Widget<T>>
+// Widget<T>: size, theme, lang, demo, onData((data: T, at) => …), onError((code) => …), onChange(() => …), refresh(), open(path?)
+```
+
+## Сервер: @21id/app/server [#server]
+
+| Функция | Результат |
+| --- | --- |
+| `handleSession(request)` | Отвечает на `/api/21id/session`, для остального `null`. Вызывайте первым. |
+| `session(request)` | `{ token, user }` или `null`, проверяется в 21ID, отзыв действует сразу. Сессия живёт 12 часов. |
+| `verifyLaunch(data, options?)` | Claims или `LaunchError` с `code`. Опции: `appId`, `issuer`, `keysUrl`, `keys`, `now`, `fetch`. Работает на любом сервере. |
+
+```ts
+import { handleSession, session, verifyLaunch } from "@21id/app/server";
+import { db, kv, secrets, log } from "@21id/app/server";
+
+secrets.get("API_KEY");       // undefined when not set
+secrets.require("API_KEY");   // throws when not set
+log.info("saved", sub);       // shown by `21id logs`
+```
+
+## Сигнатуры сервера [#signatures]
+
+```ts
+// db: one statement per query, `?` parameters
+db.query<T = Row>(sql: string, params?: SqlValue[]): Promise<QueryResult<T>>   // { rows, changes, lastInsertRowid }
+db.batch<T = Row>(statements: { sql: string; params?: SqlValue[] }[]): Promise<QueryResult<T>[]>   // one transaction
+db.migrate(migrations: { id: string; sql: string | string[] }[]): Promise<{ applied: string[] }>
+// SqlValue = string | number | boolean | null | Uint8Array
+
+kv.get<T = unknown>(key: string): Promise<T | null>
+kv.set(key: string, value: unknown, options?: { ttl?: number }): Promise<void>   // ttl in seconds
+kv.delete(key: string): Promise<void>
+kv.list(options?: { prefix?: string; limit?: number; after?: string }): Promise<{ keys: string[]; cursor: string | null }>
+
+api21<T = any>(method: Api21Method, session: Session, params?: object): Promise<T>
+// Api21Method: "me" | "contacts" | "communities" | "card" | "directory.search" | "messages.send" |
+// needs `messages:moderated`: "moderated.submit" | "moderated.mine" | "moderated.received" |
+// "moderated.guess" | "moderated.wall"
+
+school21<T = any>(method: School21OwnMethod, session: Session, params?: object): Promise<T>
+// "profile" | "projects" | "points" | "xpHistory" | "skills" | "coalition" | "badges"
+// "logtime" needs `school:logtime:read`, "feedback" needs `school:feedback:read`
+school21<T = any>(method: School21AllMethod, session: Session | null, params?: object): Promise<T>
+// needs `school:students:read`: "campuses" | "campusStudents" | "student" | "studentProjects" |
+// "studentPoints" | "studentXpHistory" | "studentCoalition" | "projects.graph" | "project"
+```
+
+- [База и KV](/ru/mini-apps/data)
+- [Вызовы 21ID и Школы 21](/ru/mini-apps/apis); у `RpcError` есть `code`, `message`, `status`, `retryAfter`.

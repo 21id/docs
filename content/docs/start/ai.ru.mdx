@@ -1,0 +1,33 @@
+---
+title: "Разработка с ИИ"
+description: "Markdown каждой страницы, llms.txt, правила для ИИ-агентов и локальный MCP-сервер."
+---
+
+## Дайте ассистенту документацию
+
+- На каждой странице есть **Копировать страницу**, **Markdown**, **Открыть в Claude** и **Открыть в ChatGPT**.
+- [`/llms.txt`](/llms.txt) — список страниц, [`/llms-full.txt`](/llms-full.txt) — всё одним файлом, в конце — правила стартового приложения (`21id init my-app --template starter`).
+- Добавьте `.md` к адресу страницы, например `/ru/sign-in/oauth.md`.
+
+## Правила для ИИ-агентов
+
+[`mini-app-rules.md`](/mini-app-rules.md) — короткая инструкция агенту, который пишет мини-приложение: вызовы SDK, правила безопасности и проверки перед модерацией (на английском). Сохраните в проект как `AGENTS.md` или `CLAUDE.md`:
+
+```bash
+curl -fsSL https://docs.21id.uz/mini-app-rules.md >> AGENTS.md
+```
+
+## MCP-сервер на вашем компьютере
+
+Маленький скрипт без зависимостей даёт агенту инструменты `search_docs` и `read_page`. Он работает у вас и читает открытую документацию, ключ не нужен.
+
+```bash
+curl -fsSLO https://docs.21id.uz/mcp/21id-docs-mcp.mjs   # сначала прочитайте его
+claude mcp add 21id-docs -- node "$PWD/21id-docs-mcp.mjs"
+```
+
+Для других клиентов:
+
+```json
+{ "mcpServers": { "21id-docs": { "command": "node", "args": ["/path/to/21id-docs-mcp.mjs"] } } }
+```

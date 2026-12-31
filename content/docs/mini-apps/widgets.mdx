@@ -1,0 +1,136 @@
+---
+title: "Widgets"
+description: "Small parts of your app on the student's main screen."
+---
+
+A mini-app can add up to six widgets. Students put them on their main screen. `examples/widget` in the serverless repository is a working one.
+
+<Callout type="warn">
+Not released yet: widgets are not on the `main` branch of the serverless repository. A [CLI installed from source](/en/cli-sdk/cli#from-source) ignores `widgets`, has no `@21id/app/widget`, and `examples/widget` is not there.
+</Callout>
+
+## Manifest [#manifest]
+
+List widgets under `widgets` in `21id.json`:
+
+```json
+"widgets": [{
+  "key": "pulse",
+  "title": { "en": "Campus pulse" },
+  "description": { "en": "How many people checked in today" },
+  "entry": "widgets/pulse.html",
+  "sizes": ["small", "wide"],
+  "refresh_seconds": 120,
+  "scopes": ["openid"],
+  "data": "/api/widgets/pulse",
+  "open": "/",
+  "demo": { "campus": "Demo campus", "today": 42 }
+}]
+```
+
+| Field | Rule |
+| --- | --- |
+| `key` | 2–32 lowercase letters, digits or hyphens; unique and stable |
+| `title`, `description` | By language (`en`, `ru`, `uz`, `uz_new`, `tg`); `en` required; up to 60 and 200 characters |
+| `entry` | An `.html` file inside `public`. Its folder is the widget's folder |
+| `sizes` | `small` (1×1), `wide` (2×1), `large` (2×2) |
+| `refresh_seconds` | `0` for manual, otherwise up to 86400; 1–59 becomes 60 |
+| `scopes` | Permissions already approved for the mini-app (and `openid`) |
+| `data` | Optional path under `/api/` of your server |
+| `open` | Optional page of your app that `open()` leads to, [path rules](#open) below |
+| `demo` | Required, up to 16 KB. Use invented data, never real students |
+
+## The widget page [#sdk]
+
+```ts
+import { connectWidget } from "@21id/app/widget";
+
+const widget = await connectWidget<{ today: number }>();
+widget.onData(({ today }, at) => {
+  document.querySelector("strong")!.textContent = String(today);
+});
+```
+
+| Member | Meaning |
+| --- | --- |
+| `size`, `theme`, `lang` | Current view; `onChange(listener)` tells you when it changes |
+| `demo` | `true` in a preview: the data is your `demo` and nobody is signed in |
+| `onData(listener)` | `(data, at)`; called at once with the last data if there is any |
+| `onError(listener)` | A code; keep showing the old data |
+| `refresh()` | Asks for new data, at most once a minute |
+| `open(path?)` | [Opens your app](#open). Works only right after a click inside the widget |
+
+## Opening your app [#open]
+
+On the main screen `open(path)` opens your app in its 21ID window at that page; `open()` uses `open` from the manifest, or else the start page. Without a click nothing happens. Launch and consent work as usual.
+
+- The path starts with one `/`, is at most 200 characters and may have a query.
+- Full addresses, `//`, `\`, `..`, spaces, control characters, `#`, quotes, `<` and `>` are ignored, also when percent-encoded: nothing opens.
+- For an app on its own address the path starts at the host: with `https://example.org/app/`, `/peers` opens `https://example.org/peers`.
+- In the marketplace and previews a click opens the start page, whatever the path.
+
+## Data [#data]
+
+21ID asks your server with `GET <data>`, a one-minute session limited to the widget's permissions and the `X-21ID-Widget` header. Answer `200` with JSON up to 64 KB within 5 seconds. The answer is kept per student for `refresh_seconds` (60 at least); if your server fails, a value younger than 24 hours is shown.
+
+```ts
+const me = await session(request); // hosted apps
+if (!me) return Response.json({ error: "Sign in first" }, { status: 401 });
+```
+
+A widget with `data` asks the student for permission as opening your app does.
+
+## Your own server [#external]
+
+An app with `source: "external"` deploys only the widget files (no `server`). 21ID calls `data` on your app's address: HTTPS, port 443, no redirects. `Authorization: Bearer` carries a signed token like [launch data](/en/mini-apps/verify), valid for a minute, with the widget's `scopes` and its key in `widget`. Verify it with `verifyLaunch` or the same checks.
+
+## Test on your computer [#dev]
+
+Run `21id dev` and open `/widgets`: every widget in every size, with `demo` data or, with **Data from my server**, your local server's.
+
+## What a widget cannot do [#isolation]
+
+The page runs in a closed frame:
+
+- It cannot reach storage, cookies, the portal or your app's pages, and its requests to other servers are refused.
+- Only files of its own folder load, plus `data:` images and fonts. Inline scripts do not run.
+- The folder may hold pages, `.js`, `.mjs`, `.css`, `.json`, `.map`, `.txt`, images and fonts. `21id deploy` refuses other files.
+- A page may not have frames, links (`<a>`, `<area>`), forms, `<base>`, MathML, links other than stylesheets, or `<meta http-equiv>`. To open your app, ask with the SDK.
+- `innerHTML` works. `outerHTML`, `insertAdjacentHTML`, `document.write`, frames and customized built-in elements do not. In Safari a link to `#part` of the page closes the widget: use a button.
+
+### Browsers that show widgets [#browsers]
+
+| Browser | Widgets |
+| --- | --- |
+| Chrome and Edge 152 or newer | Shown |
+| Safari, and every browser on iPhone and iPad | Shown |
+| Firefox 162 or newer | Shown |
+| Older Chrome and Edge, and browsers built on an older Chromium | Not shown |
+
+Where widgets are not shown, the place says that this browser can’t show widgets yet; everything else works. The browser is tried, not guessed from its version: a Chromium browser must enforce the `Connection-Allowlist` header, because without it a widget could make the browser connect to another server by navigating itself.
+
+Chrome and Edge block connections themselves. In Safari and Firefox, WebRTC and preconnect are blocked by a 21ID script inside the widget and by the lack of links and forms. That is weaker than a browser rule, and browsers gain new features, so every widget is also reviewed by a person.
+
+
+## Review and versions [#review]
+
+`21id deploy` registers widgets. A new or changed one is a **draft**: submit it in 21ID. Then it is **pending**, and an administrator approves or rejects it. An administrator can also hide an approved one.
+
+- The review covers the manifest entry and the widget's folder. Other changes to your app need no new review.
+- Students keep the last approved version until the next one is approved.
+- A widget removed from the manifest is hidden. If it comes back unchanged, it needs no review.
+- Students see widgets only while the app and mini-app are approved and not hidden.
+- The marketplace shows `demo` and never calls your server.
+
+## Errors [#errors]
+
+| Code | When |
+| --- | --- |
+| `no_widget` | CLI: the `entry` file does not exist |
+| `invalid_manifest` | A rule above is broken, or `data` has no server |
+| `widgets_error` | The deploy succeeded but widgets were not registered: deploy again |
+| `widget_scope_not_approved` | Add the permission to the mini-app first |
+| `nothing_to_submit`, `revision_changed` | Nothing new to review, or it changed: reload |
+| `app_inactive` | The app is suspended or rejected |
+| `widget_backend_failed` | `onError`: your server did not answer with valid data |
+| `widget_backend_timeout` | `onError`: it took more than 5 seconds |

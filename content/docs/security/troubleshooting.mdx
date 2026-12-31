@@ -1,0 +1,27 @@
+---
+title: "Troubleshooting"
+description: "What each error means."
+---
+
+| You see | What to do |
+| --- | --- |
+| `The 'redirect_uri' parameter does not match any of the OAuth 2.0 Client's pre-registered redirect urls` | Register the exact address the app sends, including scheme, path and trailing slash: `https://example.org/callback` and `https://example.org/callback/` differ. A hosted mini-app has `https://<slug>.21app.uz/`, with the slash, and the same form for each verified domain; pass exactly that. The `signIn` of a CLI installed from source defaults to the current page path, so set `redirectUri`. |
+| `consent_required` | Open the app from 21ID and allow access. |
+| `invalid_launch` | Launch data was used twice or is older than 5 minutes; reload. |
+| `invalid_session` | The session ended. `connect().fetch` signs in again. |
+| `insufficient_scope` | Add the permission in the portal (and in `21id.json` for `21id dev`). On direct visits pass it to `connect({ scope })`. |
+| `school21_limited`, `rate_limited` | Wait `retry_after` seconds and cache. |
+| `428` on deploy, rollback or secrets | Your sign-in is older than 30 minutes: `21id login`. |
+| `sandbox` | Messages work after the app is listed. |
+| `recipient_refused` | The recipient turned app messages off. Do not retry. |
+| `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | A terminal cannot recognise this student: [sign in with QR](/en/sign-in/qr-device#terminals). |
+| `busy`, `timeout`, `app_failed` | Read `21id logs`; make requests shorter. |
+| `db_timeout`, `sql_error`, `result_too_large`, `quota_exceeded` | See [database limits](/en/mini-apps/data#database). |
+| `not_logged_in`, `session_expired` | `21id login` |
+| `insufficient_scope` in the CLI | `21id login` and accept **Manage your apps**. |
+| `not_linked`, `no_project` | `21id link`, or change into the project folder. |
+| `bare_import`, `version_required` | Import from `https://esm.sh/name@x.y.z`. |
+| `lock_mismatch` | Review the change, then `--update-lock`. |
+| Blank frame | The page must call `connect()` or `launch()` and must not forbid framing by `https://app.21id.uz`. |
+
+Logs keep the last 10 MB for up to 7 days; a line is cut at 8 KB.

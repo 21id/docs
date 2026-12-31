@@ -1,0 +1,27 @@
+---
+title: "Security checklist"
+description: "Check these before you publish."
+---
+
+## Sign-in [#security]
+
+- PKCE S256 and a fresh `state` and `nonce` for every sign-in.
+- Validate the ID token: signature, issuer, audience, expiry, nonce.
+- Identify accounts by `sub`, never by nickname or email.
+- Keep tokens out of URLs, logs and persistent browser storage.
+- Keep client secrets and API keys on the server; rotate them if exposed.
+- Providers: introspect every request and check the exact action scope.
+- Request the fewest permissions and handle each being declined.
+
+## Mini-apps [#checklist]
+
+- Identify students only by verified launch data or `session()`, never by values from the page.
+- Check authorisation on every `/api/` route; anyone can call them.
+- Bind SQL values with `?`; never build SQL from input.
+- Show other users' text with `textContent` or a sanitiser.
+- Keep keys in secrets; never log launch data or session tokens.
+- Require `x-21id-schedule` on scheduled routes.
+- Delete data you no longer need.
+- On your own server, accept each `jti` once and check `aud`.
+
+The "Secure application" badge means the operator recorded a code review. Registering a domain does not grant it.

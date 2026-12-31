@@ -1,0 +1,55 @@
+---
+title: "Overview"
+description: "A web page that students open inside 21ID, full screen."
+---
+
+21ID tells your app who the student is with a signed message, so there is no sign-in form. Each registered app can have one mini-app; an administrator reviews it before students see it in the catalogue.
+
+<Diagram>
+
+- **21ID** `app.21id.uz`: launch, consent, review
+- **Your app** a page in a frame and its `/api/*` server
+- **App host** SQLite, KV, gateway to 21ID and School 21
+
+</Diagram>
+
+- **No login screen.** Nickname, campus and wave arrive with the launch.
+- **Hosting included.** Static files, a Bun server, SQLite and KV at `<slug>.21app.uz`.
+- **Or your own server.** Keep your stack and [verify the launch data](/en/mini-apps/verify).
+- **School 21 data** of the current student, after they allow it.
+
+- **Widgets** on the student's main screen: [how to add them](/en/mini-apps/widgets).
+
+## An app and its mini-app in one request [#create]
+
+`POST /api/v1/apps` (scope `apps:manage`) creates both. `mini` is optional.
+
+```bash
+curl "https://app.21id.uz/api/v1/apps" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"My app","description":"What it does",
+       "privacy_url":"https://example.org/privacy","tos_url":"https://example.org/terms",
+       "scopes":["openid"],
+       "mini":{"source":"hosted","slug":"my-app","scopes":["openid"],"submit":false}}'
+# 201 Created
+```
+
+- With `source: "hosted"` and no `url`, `domain` or `redirect_uri`, 21ID fills them from `https://<slug>.21app.uz/`. Otherwise send all three, or get `422 app_address_required`.
+- `submit: false` saves the mini-app as a draft; by default it goes to review. App and mini-app reviews stay separate.
+- A short name can be refused: `409 slug_taken`, `422 slug_reserved` (for example `directory`, `widgets` or names containing `21id` or `school21`).
+- `GET /api/v1/apps?has_mini=true` or `false` filters your apps.
+
+## The app directory [#directory]
+
+The 21app.uz directory is built from `GET /api/public/apps`. It holds every approved app, with its name and description as written, the author's nickname only if their profile is public, and the number of widgets. An app whose only address is an unlisted hosted mini-app is left out. The owner or a manager removes an app with `PATCH /api/apps/{id}/directory` `{"hidden": true}` (`directory_hidden`).
+
+### Fast sign-in [#fast]
+
+A directory link opens the app's own sign-in; it passes no token, code or student ID. It leads to `login_url` when set, otherwise to the listed mini-app (both `sign_in: "direct"`), otherwise to the app's website (`"site"`).
+
+`login_url` is an optional field of the app: the `https` page on its domain that starts your OAuth sign-in, up to 500 characters, reviewed with the app. A student with an open 21ID session then skips the sign-in page, and with one account continues without another step. Consent is still asked as usual.
+
+## What the launch looks like
+
+<Example preset="profile" />

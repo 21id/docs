@@ -1,0 +1,27 @@
+---
+title: "Решение проблем"
+description: "Что означает каждая ошибка."
+---
+
+| Вы видите | Что делать |
+| --- | --- |
+| `The 'redirect_uri' parameter does not match any of the OAuth 2.0 Client's pre-registered redirect urls` | Зарегистрируйте точный адрес, который отправляет приложение, со схемой, путём и косой чертой в конце: `https://example.org/callback` и `https://example.org/callback/` — разные адреса. У мини-приложения на хостинге это `https://<slug>.21app.uz/`, с косой чертой, и так же для каждого проверенного домена; передавайте именно его. В CLI, установленном из исходников, `signIn` по умолчанию берёт путь текущей страницы, поэтому задайте `redirectUri`. |
+| `consent_required` | Откройте приложение из 21ID и разрешите доступ. |
+| `invalid_launch` | Данные запуска использованы дважды или старше 5 минут; обновите. |
+| `invalid_session` | Сессия закончилась. `connect().fetch` войдёт снова. |
+| `insufficient_scope` | Добавьте разрешение в портале (и в `21id.json` для `21id dev`). При прямых визитах передайте в `connect({ scope })`. |
+| `school21_limited`, `rate_limited` | Подождите `retry_after` секунд и кэшируйте. |
+| `428` при деплое, откате, секретах | Вход старше 30 минут: `21id login`. |
+| `sandbox` | Сообщения работают после публикации в каталоге. |
+| `recipient_refused` | Получатель отключил сообщения от приложений. Не повторяйте. |
+| `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | Терминал не может узнать этого студента: [войдите по QR](/ru/sign-in/qr-device#terminals). |
+| `busy`, `timeout`, `app_failed` | Читайте `21id logs`; сокращайте запросы. |
+| `db_timeout`, `sql_error`, `result_too_large`, `quota_exceeded` | См. [лимиты базы](/ru/mini-apps/data#database). |
+| `not_logged_in`, `session_expired` | `21id login` |
+| `insufficient_scope` в CLI | `21id login` и примите **Управлять вашими приложениями**. |
+| `not_linked`, `no_project` | `21id link` или перейдите в папку проекта. |
+| `bare_import`, `version_required` | Импортируйте с `https://esm.sh/name@x.y.z`. |
+| `lock_mismatch` | Проверьте изменение, затем `--update-lock`. |
+| Пустой фрейм | Страница должна вызвать `connect()` или `launch()` и не запрещать встраивание с `https://app.21id.uz`. |
+
+Логи хранят последние 10 МБ до 7 дней; строка обрезается на 8 КБ.

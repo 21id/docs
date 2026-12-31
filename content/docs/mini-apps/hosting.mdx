@@ -1,0 +1,48 @@
+---
+title: "Hosting and domains"
+description: "Where your app runs, how versions work and custom domains."
+---
+
+| | External URL | 21ID hosting |
+| --- | --- | --- |
+| Address | Your HTTPS URL (not on `21id.uz` or `21app.uz`) | `<slug>.21app.uz` and custom domains |
+| Server | Any language | Bun, one bundled file |
+| Launch data | Verify it yourself | The SDK does it |
+| Database, KV, secrets, schedules | Yours | Included |
+| School 21 and 21ID gateway | The [public API](/en/api) with OAuth | `school21()` and `api21()` |
+
+Set the choice in the portal under mini-app settings: address or slug, permissions, and one reason (up to 300 characters) per permission except `openid` and `profile`. Names such as `api`, `app`, `www` and `deploy` are reserved.
+
+## Versions [#deploy]
+
+`21id deploy` builds and uploads; the version is live at once, even for a listed app. The last 5 are kept: `21id rollback` or `21id rollback 3`.
+
+Limits: upload 25 MB; static files 20 MB and 500 files; server bundle 2 MB. A path without a file gets `index.html` for page requests. HTML is revalidated every time, other files are cached 5 minutes.
+
+## Runtime [#runtime]
+
+- A gVisor container: 128 MB memory, a quarter of a CPU, 64 processes, read-only file system, 16 MB `/tmp`. Keep data in `db` or `kv`.
+- Starts on the first request, stops after 5 idle minutes. At most 5 apps run at once; when all are busy a request gets `503 busy`.
+- Only `/api/*` and schedules reach your server. Request 1 MB, response 5 MB, 10 seconds, 20 in flight per app, 60 a minute per session or address.
+- Cookies with a `Domain` attribute are removed. `/_21id/` is reserved.
+- Outbound HTTP(S) goes through a proxy: public addresses only, 120 connections and 50 MB a minute.
+
+## Custom domains [#domains]
+
+Up to 5 per hosted app, added in the portal or the CLI.
+
+```bash
+21id domains add play.example.com
+21id domains verify play.example.com
+```
+
+```text
+# a subdomain
+TXT    _21id.play.example.com    21id-verify=<token shown by 21ID>
+CNAME  play.example.com          my-app.21app.uz
+# a root domain cannot have a CNAME: use the A records that 21ID shows
+TXT    _21id.example.com         21id-verify=<token shown by 21ID>
+A      example.com               <address shown by 21ID>
+```
+
+The certificate is issued on the first visit after verification. Records are checked daily; a domain failing for 7 days, or never proven within 7 days, is removed. `21id.uz`, `21app.uz`, `21-school.*` and public suffixes are refused.
