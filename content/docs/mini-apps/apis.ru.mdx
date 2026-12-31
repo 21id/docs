@@ -20,12 +20,12 @@ try {
 
 | Метод | Разрешение | Результат |
 | --- | --- | --- |
-| `me` | `openid` | Claims студента |
+| `me` | `openid` | Claims вошедшего пользователя, в том числе [`account_type`](/ru/sign-in/permissions#account-type) |
 | `contacts` | `contacts:read` | `{ telegram, phone, other, sharing }` |
 | `communities` | `communities:read` | `{ items: [{ id, title }] }` |
 | `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (до 50). Один вызов в секунду на студента. |
-| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). Может ответить `recipient_refused` или `rate_limited`: см. [отказы](/ru/sign-in/messages#refused). |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key, image?` (для [`image`](/ru/sign-in/messages#images) нужно `messages:images`). Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). Может ответить `recipient_refused` или `rate_limited`: см. [отказы](/ru/sign-in/messages#refused). |
 
 ## Сообщения с модерацией [#moderated]
 
@@ -51,14 +51,16 @@ try {
 
 | Метод | Параметры | Результат |
 | --- | --- | --- |
-| `moderated.submit` | `{ idempotency_key, audience, text, signed }` | `{ id, status: "pending" }` |
+| `moderated.submit` | `{ idempotency_key, audience, text, signed, image? }` | `{ id, status: "pending" }` |
 | `moderated.mine` | `{ after? }` | `{ items: [{ id, audience, text, signed, status, reason?, created_at, decided_at?, recipients?, delivered? }], next }`: что написал этот студент |
-| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next }`: что доставлено этому студенту |
+| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next, official? }`: что доставлено этому студенту |
 | `moderated.guess` | `{ id, nickname }` | `{ correct, guesses_left, hint?, author? }` |
 | `moderated.wall` | `{ after? }` | `{ items: [{ id, text, signed, author?, approved_at }], next }`: одобренные записи ёлки этого приложения |
 
 - `idempotency_key` — UUID. `audience` — это `{ type: "user" | "tribe" | "wave", value }` или `{ type: "tree" }` без `value`. Студент задаётся ником, трайб и волна — названиями, которые возвращает `directory.search`.
 - `text` — 1–600 символов, для ёлки 1–200, не пустой. Показывайте его как текст, а не как HTML.
+- `image` необязательно, в [формате и размере картинок сообщений](/ru/sign-in/messages#images); отдельное разрешение не нужно, потому что сообщение сначала одобряют. Лимиты текста прежние. На неподходящую картинку придёт `invalid_image` или `invalid_params`.
+- Первая страница `moderated.received` может содержать и `official: [{ id, audience_type: "all", from_name, official: true, text, received_at, signed: true, guesses_left: 0 }]`: сообщения администрации 21ID всем, на языке читателя. Показывайте их именно так, с `from_name`.
 - `author` — это `{ nickname, photo_url }`; `photo_url` может быть `null`.
 - Списки идут от новых к старым, по 20 на страницу. Передайте `next` обратно как `after`; `null` означает конец.
 

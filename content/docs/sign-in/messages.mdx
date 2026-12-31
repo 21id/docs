@@ -22,6 +22,39 @@ Acceptance does not confirm delivery. Retrying an identical request with the sam
 
 Daily limits, per app: 10 messages per sender, 100 in total, 3 per recipient.
 
+## Images [#images]
+
+Add `image` to show a picture above the text. Nobody reviews each image, so this needs the `messages:images` permission in addition to `messages:send`. A 21ID administrator grants it to a named app; you cannot request it yourself.
+
+```json
+{"template_id":"TEMPLATE_UUID","recipient":"nickname","values":{"room":"Mars"},
+ "idempotency_key":"…","image":"<base64>"}
+```
+
+- `image` is a JPEG, PNG or WebP in base64 without a `data:` prefix, at most 700,000 characters (about 500 KB of file). In a browser, `imageBase64(fileOrCanvas)` from `@21id/app/client` fits a picture into the limit.
+- 21ID re-encodes it as JPEG and removes its metadata. A copy is kept for 30 days.
+- With an image, the message becomes a photo caption: the rendered text with its header must fit 1024 characters.
+
+| `code` | Status | When |
+| --- | --- | --- |
+| `insufficient_scope` | 403 | `image` without `messages:images` |
+| `invalid_image` | 422 | Not a readable JPEG, PNG or WebP, or its proportions or pixel count are extreme |
+| `invalid_params` | 422 | `image` is longer than 700,000 characters (over HTTP this is a request validation error) |
+| `caption_too_long` | 422 | The text with its header does not fit a caption |
+
+Mini-apps pass the same `image` to [`messages.send`](/en/mini-apps/apis#api21) and [`moderated.submit`](/en/mini-apps/apis#moderated).
+
+## Who is reached [#classes]
+
+21ID has two classes of messages. **Messages from apps are always optional**: an app cannot choose or change the class.
+
+| Class | Sent by | Who is reached |
+| --- | --- | --- |
+| Optional | Apps, moderated messages and ordinary 21ID announcements | Verified account holders whose Telegram is linked and who have not blocked the bot. 21ID announcements also show as a notice in the portal. A student who turned app messages off does not get those of apps |
+| Essential | Only a 21ID administrator, for announcements that must arrive | Every verified account in the audience, also without Telegram: Telegram first; if it is not linked, the bot is blocked or Telegram refuses, students get one email at their school address. Always a notice in the portal. The app message opt-out does not apply |
+
+A Telegram bot cannot write first to someone who has never opened it. Neither class reaches people without a verified 21ID account.
+
 ## Students who refuse [#refused]
 
 Messages from apps are on by default. A student turns them off in the portal or the bot, and a send to them answers `409 recipient_refused`. Do not retry; tell the sender to reach the person another way. A refusal uses none of the daily limits, but after 60 refused sends in an hour your app gets `429 rate_limited` with `retry_after`.
