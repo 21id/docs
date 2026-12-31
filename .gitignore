@@ -5,3 +5,4 @@ build
 public/vendor
 public/brand
 temp-*
+.codegraph/
