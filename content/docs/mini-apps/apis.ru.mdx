@@ -27,6 +27,71 @@ try {
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (до 50). Один вызов в секунду на студента. |
 | `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Только для приложений из каталога с одобренными [шаблонами](/ru/sign-in/messages). Может ответить `recipient_refused` или `rate_limited`: см. [отказы](/ru/sign-in/messages#refused). |
 
+## Сообщения с модерацией [#moderated]
+
+Благодарности и поздравления, которые администратор 21ID читает до того, как кто-то их получит. Методам нужно `messages:moderated`: администратор выдаёт его конкретному приложению. Не добавляйте его в разрешения приложения на портале; согласия у студентов на него не спрашивают. Выдача действует только для приложения из каталога: иначе вызов отвечает `insufficient_scope`. Чтобы получать тестовые ответы в `21id dev`, укажите его в `scopes` файла `21id.json`. Все методы вызываются через `api21` и требуют сессии студента.
+
+```ts
+import { api21, RpcError, type ModeratedSubmitted } from "@21id/app/server";
+
+// `key` is a UUID made once per message; send the same one when retrying.
+try {
+  const sent = await api21<ModeratedSubmitted>("moderated.submit", me, {
+    idempotency_key: key,
+    audience: { type: "user", value: "devstud" },
+    text: "Thank you for the review!",
+    signed: false,
+  });
+} catch (error) {
+  if (error instanceof RpcError && error.code === "limit_per_sender") {
+    // five messages today already
+  } else throw error;
+}
+```
+
+| Метод | Параметры | Результат |
+| --- | --- | --- |
+| `moderated.submit` | `{ idempotency_key, audience, text, signed }` | `{ id, status: "pending" }` |
+| `moderated.mine` | `{ after? }` | `{ items: [{ id, audience, text, signed, status, reason?, created_at, decided_at?, recipients?, delivered? }], next }`: что написал этот студент |
+| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next }`: что доставлено этому студенту |
+| `moderated.guess` | `{ id, nickname }` | `{ correct, guesses_left, hint?, author? }` |
+| `moderated.wall` | `{ after? }` | `{ items: [{ id, text, signed, author?, approved_at }], next }`: одобренные записи ёлки этого приложения |
+
+- `idempotency_key` — UUID. `audience` — это `{ type: "user" | "tribe" | "wave", value }` или `{ type: "tree" }` без `value`. Студент задаётся ником, трайб и волна — названиями, которые возвращает `directory.search`.
+- `text` — 1–600 символов, для ёлки 1–200, не пустой. Показывайте его как текст, а не как HTML.
+- `author` — это `{ nickname, photo_url }`; `photo_url` может быть `null`.
+- Списки идут от новых к старым, по 20 на страницу. Передайте `next` обратно как `after`; `null` означает конец.
+
+### Одобрение и доставка [#moderated-status]
+
+Сообщение начинается с `pending`. Администратор, который всегда видит автора, одобряет его (`approved`) или отклоняет (`rejected`), и автор узнаёт решение. Одобренное сообщение переходит в `sending`, затем в `sent` или `failed`. `recipients` и `delivered` появляются, когда известны (для аудитории `user` `moderated.mine` их не возвращает), а `reason` — только если причина записана.
+
+Оно доставляется подтверждённым студентам 21ID из аудитории, но не автору. Отказ от сообщений приложения и блокировки приложения или отправителя соблюдаются. В уведомлении есть кнопка, открывающая ваше приложение.
+
+### Тайные авторы [#secret-authors]
+
+При `signed: true` получатель видит автора. При `signed: false` поля `author` нет, пока этот получатель не угадает: у каждого получателя три попытки по нику. После первой ошибки `hint` — кампус автора, после второй — его волна; если 21ID не знает значения, поля нет. Когда автор уже виден, новые вызовы не тратят попыток. Не раскрывайте в своём приложении то, что скрывает платформа, например сохраняя и показывая, кто что отправил.
+
+### Записи ёлки [#tree]
+
+`{ type: "tree" }` никому не доставляется. После одобрения у записи `recipients: 0`, и любой вошедший студент приложения читает её через `moderated.wall`. `author` есть только у подписанных; неподписанная остаётся анонимной, без попыток и подсказок. В `moderated.received` записи ёлки не попадают. Если вы даёте им цвет или место, храните это в своей базе по `id`.
+
+### Ошибки и лимиты [#moderated-errors]
+
+| `code` | Статус | Когда |
+| --- | --- | --- |
+| `invalid_session` | 401 | Нет сессии студента |
+| `insufficient_scope` | 403 | Нет выдачи, или приложение для этого студента не из каталога |
+| `audience_empty` | 404 | Кроме автора получить некому |
+| `sender_paused` | 403 | `submit`: сообщения этого студента приостановлены до проверки |
+| `rate_limited` | 429 | Больше 60 ответов `audience_empty` этому студенту в этом приложении за час |
+| `message_not_found` | 404 | `guess`: это приложение не доставляло такое сообщение этому студенту, в том числе любая запись ёлки |
+| `idempotency_conflict` | 409 | Ключ уже использован с другим содержимым |
+| `invalid_params` | 422 | Неверные параметры или слишком длинный текст |
+| `limit_per_sender` | 429 | Больше 5 отправок этого студента в этом приложении за сутки (UTC), благодарности и записи ёлки вместе |
+
+Повтор `submit` с тем же ключом и содержимым возвращает первый ответ и не расходует лимит.
+
 ## Школа 21 [#school21]
 
 Ответы передаются как есть и не кэшируются. С `school:read` приложение читает **только текущего студента**:
@@ -36,6 +101,33 @@ try {
 | `profile`, `points`, `skills`, `coalition`, `badges` | нет |
 | `projects` | `limit` (1–1000, по умолчанию 50), `offset`, `status`: `ASSIGNED`, `REGISTERED`, `IN_PROGRESS`, `ACCEPTED`, `FAILED` |
 | `xpHistory` | `limit`, `offset` |
+
+### Логтайм и отзывы [#logtime-feedback]
+
+Ещё два метода **только о текущем студенте**, у каждого своё разрешение, на которое студент даёт согласие. `school:read` их не включает.
+
+| Метод | Разрешение | Параметры | Результат |
+| --- | --- | --- | --- |
+| `logtime` | `school:logtime:read` | `from, to` (оба `YYYY-MM-DD`, не дальше 53 недель друг от друга) | `{ week, hours, next }` |
+| `feedback` | `school:feedback:read` | нет | `{ averageVerifierPunctuality, averageVerifierInterest, averageVerifierThoroughness, averageVerifierFriendliness }` |
+
+Один вызов `logtime` читает одну неделю — ту, в которую попадает `from`. `week` — её понедельник, `hours` — средний логтайм Школы 21 за эту неделю или `null`, `next` — следующий понедельник для `from` или `null` после `to`. Каждый вызов расходует [лимиты](#limits), поэтому кэшируйте недели.
+
+`feedback` содержит только средние оценки от других студентов: число или `null`. Имена проверяющих и комментарии удалены.
+
+```ts
+import { school21, type Feedback, type Logtime } from "@21id/app/server";
+
+let from: string | null = "2026-01-01";
+while (from) {
+  const week: Logtime = await school21("logtime", me, { from, to: "2026-01-31" });
+  // store week.week and week.hours, then wait a second
+  from = week.next;
+}
+const ratings = await school21<Feedback>("feedback", me);
+```
+
+### Все студенты [#all-students]
 
 С выданным администратором `school:students:read`, только для приложения из каталога, — о любом студенте и без сессии (передайте `null`):
 
@@ -48,7 +140,7 @@ try {
 | `studentXpHistory` | `login`, `limit`, `offset` |
 | `project` | `projectId` |
 
-## Лимиты
+## Лимиты [#limits]
 
 - 1 запрос в секунду на приложение, 3 в секунду на все приложения, 5000 в сутки на приложение (50 000 с `school:students:read`).
 - Сверх лимита — `429 school21_limited` с `retry_after`. Кэшируйте в `kv`.

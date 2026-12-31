@@ -27,6 +27,71 @@ try {
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (up to 50). One call a second per student. |
 | `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Listed apps only, with approved [templates](/en/sign-in/messages). May answer `recipient_refused` or `rate_limited`: see [refusals](/en/sign-in/messages#refused). |
 
+## Moderated messages [#moderated]
+
+Thanks and greetings that a 21ID administrator reads before anyone receives them. The methods need `messages:moderated`, which an administrator grants to a named app. Do not add it to the permissions of the app in the portal, and students are not asked to consent to it. The grant works only for the listed app: otherwise the call answers `insufficient_scope`. In `21id dev`, list it in `scopes` of `21id.json` to get sample answers. All methods go through `api21` and need a student session.
+
+```ts
+import { api21, RpcError, type ModeratedSubmitted } from "@21id/app/server";
+
+// `key` is a UUID made once per message; send the same one when retrying.
+try {
+  const sent = await api21<ModeratedSubmitted>("moderated.submit", me, {
+    idempotency_key: key,
+    audience: { type: "user", value: "devstud" },
+    text: "Thank you for the review!",
+    signed: false,
+  });
+} catch (error) {
+  if (error instanceof RpcError && error.code === "limit_per_sender") {
+    // five messages today already
+  } else throw error;
+}
+```
+
+| Method | Parameters | Result |
+| --- | --- | --- |
+| `moderated.submit` | `{ idempotency_key, audience, text, signed }` | `{ id, status: "pending" }` |
+| `moderated.mine` | `{ after? }` | `{ items: [{ id, audience, text, signed, status, reason?, created_at, decided_at?, recipients?, delivered? }], next }`: what this student wrote |
+| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next }`: what was delivered to this student |
+| `moderated.guess` | `{ id, nickname }` | `{ correct, guesses_left, hint?, author? }` |
+| `moderated.wall` | `{ after? }` | `{ items: [{ id, text, signed, author?, approved_at }], next }`: approved tree items of this app |
+
+- `idempotency_key` is a UUID. `audience` is `{ type: "user" | "tribe" | "wave", value }` or `{ type: "tree" }` without `value`. A user is named by nickname; a tribe and a wave by the names `directory.search` returns.
+- `text` is 1–600 characters, 1–200 for the tree, and not blank. Show it as text, never as HTML.
+- `author` is `{ nickname, photo_url }`; `photo_url` may be `null`.
+- Lists are newest first, 20 to a page. Pass `next` back as `after`; `null` means the end.
+
+### Approval and delivery [#moderated-status]
+
+A message starts as `pending`. The administrator, who always sees the author, approves it (`approved`) or rejects it (`rejected`), and the author is told the decision. An approved message goes `sending`, then `sent` or `failed`. `recipients` and `delivered` appear once known, except for a `user` audience, where `moderated.mine` never returns them, and `reason` only if one was recorded.
+
+It is delivered to verified 21ID students in the audience, never to the author. App message opt-outs and blocks of the app or the sender are respected. The notification has a button that opens your app.
+
+### Secret authors [#secret-authors]
+
+With `signed: true` the recipient sees the author. With `signed: false` there is no `author` until this recipient guesses it: each recipient has three guesses, by nickname. After the first wrong one `hint` is the author's campus, after the second their wave; it is absent if 21ID does not know the value. Once the author is visible, further calls spend no guess. Keep your own app from revealing what the platform hides, for example by storing who submitted what and showing it.
+
+### Tree items [#tree]
+
+`{ type: "tree" }` is delivered to nobody. After approval it has `recipients: 0` and every signed-in student of the app can read it with `moderated.wall`. `author` is there only for signed items; an unsigned one stays anonymous, with no guesses or hints. Tree items are not in `moderated.received`. If you give them a colour or a position, store that in your own database by `id`.
+
+### Errors and limits [#moderated-errors]
+
+| `code` | Status | When |
+| --- | --- | --- |
+| `invalid_session` | 401 | No student session |
+| `insufficient_scope` | 403 | No grant, or the app is not listed for this student |
+| `audience_empty` | 404 | Nobody but the author would receive it |
+| `sender_paused` | 403 | `submit`: this student's messages are paused for review |
+| `rate_limited` | 429 | More than 60 `audience_empty` answers to this student in this app in an hour |
+| `message_not_found` | 404 | `guess`: the message was not delivered to this student by this app, including any tree item |
+| `idempotency_conflict` | 409 | The key was already used with different content |
+| `invalid_params` | 422 | Wrong parameters, or text too long |
+| `limit_per_sender` | 429 | More than 5 submissions by this student in this app in a day (UTC), thanks and tree items together |
+
+Repeating a `submit` with the same key and content returns the first answer and does not count again.
+
 ## School 21 [#school21]
 
 Answers are passed through as School 21 sends them and are not cached. With `school:read` an app reads **only the current student**:
@@ -36,6 +101,33 @@ Answers are passed through as School 21 sends them and are not cached. With `sch
 | `profile`, `points`, `skills`, `coalition`, `badges` | none |
 | `projects` | `limit` (1–1000, default 50), `offset`, `status`: `ASSIGNED`, `REGISTERED`, `IN_PROGRESS`, `ACCEPTED`, `FAILED` |
 | `xpHistory` | `limit`, `offset` |
+
+### Logtime and feedback [#logtime-feedback]
+
+Two more methods for **the current student only**, each with its own permission that the student consents to. `school:read` does not include them.
+
+| Method | Permission | Parameters | Result |
+| --- | --- | --- | --- |
+| `logtime` | `school:logtime:read` | `from, to` (both `YYYY-MM-DD`, at most 53 weeks apart) | `{ week, hours, next }` |
+| `feedback` | `school:feedback:read` | none | `{ averageVerifierPunctuality, averageVerifierInterest, averageVerifierThoroughness, averageVerifierFriendliness }` |
+
+One `logtime` call reads one week, the one that holds `from`. `week` is its Monday, `hours` is School 21's average logtime for that week or `null`, and `next` is the following Monday to pass as `from`, or `null` after `to`. Each call counts against the [limits](#limits), so cache the weeks.
+
+`feedback` holds only the averages of the ratings peers gave, each a number or `null`. Reviewer identities and comments are removed.
+
+```ts
+import { school21, type Feedback, type Logtime } from "@21id/app/server";
+
+let from: string | null = "2026-01-01";
+while (from) {
+  const week: Logtime = await school21("logtime", me, { from, to: "2026-01-31" });
+  // store week.week and week.hours, then wait a second
+  from = week.next;
+}
+const ratings = await school21<Feedback>("feedback", me);
+```
+
+### All students [#all-students]
 
 With the administrator-granted `school:students:read`, for the listed app only, also for any student and without a session (pass `null`):
 
@@ -48,7 +140,7 @@ With the administrator-granted `school:students:read`, for the listed app only, 
 | `studentXpHistory` | `login`, `limit`, `offset` |
 | `project` | `projectId` |
 
-## Limits
+## Limits [#limits]
 
 - 1 request a second per app, 3 a second for all apps together, 5000 a day per app (50 000 with `school:students:read`).
 - Over the limit: `429 school21_limited` with `retry_after`. Cache answers in `kv`.

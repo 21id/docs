@@ -5,6 +5,10 @@ description: "Small parts of your app on the student's main screen."
 
 A mini-app can add up to six widgets. Students put them on their main screen. `examples/widget` in the serverless repository is a working one.
 
+<Callout type="warn">
+Not released yet: widgets are not on the `main` branch of the serverless repository. A [CLI installed from source](/en/cli-sdk/cli#from-source) ignores `widgets`, has no `@21id/app/widget`, and `examples/widget` is not there.
+</Callout>
+
 ## Manifest [#manifest]
 
 List widgets under `widgets` in `21id.json`:
@@ -100,12 +104,12 @@ The page runs in a closed frame:
 | --- | --- |
 | Chrome and Edge 152 or newer | Shown |
 | Safari, and every browser on iPhone and iPad | Shown |
-| Firefox | Not yet |
+| Firefox 162 or newer | Shown |
 | Older Chrome and Edge, and browsers built on an older Chromium | Not shown |
 
 Where widgets are not shown, the place says that this browser can’t show widgets yet; everything else works. The browser is tried, not guessed from its version: a Chromium browser must enforce the `Connection-Allowlist` header, because without it a widget could make the browser connect to another server by navigating itself.
 
-Chrome and Edge block connections themselves. In Safari, WebRTC and preconnect are blocked by a 21ID script inside the widget and by the lack of links and forms. That is weaker than a browser rule, and browsers gain new features, so every widget is also reviewed by a person.
+Chrome and Edge block connections themselves. In Safari and Firefox, WebRTC and preconnect are blocked by a 21ID script inside the widget and by the lack of links and forms. That is weaker than a browser rule, and browsers gain new features, so every widget is also reviewed by a person.
 
 
 ## Review and versions [#review]

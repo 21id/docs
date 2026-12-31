@@ -12,13 +12,18 @@ description: "The browser and server sides of @21id/app."
 | `theme()` | `"light"` or `"dark"` |
 | `close()` | Closes the app window |
 | `openLink(url)` | Opens an HTTPS link |
-| `signIn({ clientId, redirectUri?, scope?, issuer? })` | Sign in with PKCE; `{ accessToken, idToken? }` after the redirect back. `redirectUri` defaults to the site root, and the page you left is restored; with your own `redirectUri` nothing is restored |
+| `signIn({ clientId, redirectUri?, scope?, issuer?, fetch? })` | Sign in with PKCE; `{ accessToken, idToken? }` after the redirect back, `null` while leaving. `redirectUri` defaults to the site root, and the page you left is restored; with your own `redirectUri` nothing is restored. On `main` the default is the current page path and nothing is restored. The ID token is not validated: verify it on a server before trusting it |
 
 In the [playground](/en/playground), `signIn` needs no client ID and also returns `claims` and `scope`, because it is an imitation.
 
 ## Widgets: @21id/app/widget [#widget]
 
-`connectWidget()` runs in a widget's page: see [widgets](/en/mini-apps/widgets#sdk).
+`connectWidget()` runs in a widget's page: see [widgets](/en/mini-apps/widgets#sdk). Not released yet: the SDK on `main` has no widget module.
+
+```ts
+connectWidget<T>(): Promise<Widget<T>>
+// Widget<T>: size, theme, lang, demo, onData((data: T, at) => …), onError((code) => …), onChange(() => …), refresh(), open(path?)
+```
 
 ## Server: @21id/app/server [#server]
 
@@ -35,6 +40,33 @@ import { db, kv, secrets, log } from "@21id/app/server";
 secrets.get("API_KEY");       // undefined when not set
 secrets.require("API_KEY");   // throws when not set
 log.info("saved", sub);       // shown by `21id logs`
+```
+
+## Server signatures [#signatures]
+
+```ts
+// db: one statement per query, `?` parameters
+db.query<T = Row>(sql: string, params?: SqlValue[]): Promise<QueryResult<T>>   // { rows, changes, lastInsertRowid }
+db.batch<T = Row>(statements: { sql: string; params?: SqlValue[] }[]): Promise<QueryResult<T>[]>   // one transaction
+db.migrate(migrations: { id: string; sql: string | string[] }[]): Promise<{ applied: string[] }>
+// SqlValue = string | number | boolean | null | Uint8Array
+
+kv.get<T = unknown>(key: string): Promise<T | null>
+kv.set(key: string, value: unknown, options?: { ttl?: number }): Promise<void>   // ttl in seconds
+kv.delete(key: string): Promise<void>
+kv.list(options?: { prefix?: string; limit?: number; after?: string }): Promise<{ keys: string[]; cursor: string | null }>
+
+api21<T = any>(method: Api21Method, session: Session, params?: object): Promise<T>
+// Api21Method: "me" | "contacts" | "communities" | "card" | "directory.search" | "messages.send" |
+// needs `messages:moderated`: "moderated.submit" | "moderated.mine" | "moderated.received" |
+// "moderated.guess" | "moderated.wall"
+
+school21<T = any>(method: School21OwnMethod, session: Session, params?: object): Promise<T>
+// "profile" | "projects" | "points" | "xpHistory" | "skills" | "coalition" | "badges"
+// "logtime" needs `school:logtime:read`, "feedback" needs `school:feedback:read`
+school21<T = any>(method: School21AllMethod, session: Session | null, params?: object): Promise<T>
+// needs `school:students:read`: "campuses" | "campusStudents" | "student" | "studentProjects" |
+// "studentPoints" | "studentXpHistory" | "studentCoalition" | "projects.graph" | "project"
 ```
 
 - [Database and KV](/en/mini-apps/data)

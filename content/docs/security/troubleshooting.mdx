@@ -5,6 +5,7 @@ description: "What each error means."
 
 | You see | What to do |
 | --- | --- |
+| `The 'redirect_uri' parameter does not match any of the OAuth 2.0 Client's pre-registered redirect urls` | Register the exact address the app sends, including scheme, path and trailing slash: `https://example.org/callback` and `https://example.org/callback/` differ. A hosted mini-app has `https://<slug>.21app.uz/`, with the slash, and the same form for each verified domain; pass exactly that. The `signIn` of a CLI installed from source defaults to the current page path, so set `redirectUri`. |
 | `consent_required` | Open the app from 21ID and allow access. |
 | `invalid_launch` | Launch data was used twice or is older than 5 minutes; reload. |
 | `invalid_session` | The session ended. `connect().fetch` signs in again. |

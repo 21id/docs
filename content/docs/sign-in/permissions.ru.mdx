@@ -19,7 +19,10 @@ description: "Просите только нужное: студент може�
 | `communities:read` | `GET /api/v1/me/communities` |
 | `card:read` | `GET /api/v1/me/card` |
 | `school:read` | `GET /api/v1/me/school` |
+| `school:logtime:read` | Метод мини-приложения [`logtime`](/ru/mini-apps/apis#logtime-feedback) (чувствительное) |
+| `school:feedback:read` | Метод мини-приложения [`feedback`](/ru/mini-apps/apis#logtime-feedback), без имён проверяющих (чувствительное) |
 | `messages:send` | [Сообщения от имени студента](/ru/sign-in/messages) (чувствительное) |
+| `messages:moderated` | [Сообщения с модерацией](/ru/mini-apps/apis#moderated) (чувствительное, выдаёт администратор) |
 | `app.<provider>.<action>` | [Действия других приложений](/ru/sign-in/actions) |
 
 Пустые значения не передаются. Claims `*_verified` нет. Актуальный список с названиями: [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes); `admin_granted: true` в нём отмечает разрешение, которое администратор выдаёт конкретному приложению, запросить его нельзя. `messages:send` касается отправителя; получатель, отключивший сообщения от приложений, всё равно [отклоняет их](/ru/sign-in/messages#refused). Студенты видят свои входы и могут отозвать доступ на портале.

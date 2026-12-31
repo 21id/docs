@@ -24,39 +24,87 @@ A student already signed in to the portal in this browser skips the sign-in page
 | Authorize | `GET https://auth.21id.uz/oauth2/auth` |
 | Token | `POST https://auth.21id.uz/oauth2/token` |
 | User info | `GET https://auth.21id.uz/userinfo` |
+| Revoke | `POST https://auth.21id.uz/oauth2/revoke` |
+| Logout | `GET https://auth.21id.uz/oauth2/sessions/logout` |
+| Keys (JWKS) | `GET https://auth.21id.uz/.well-known/jwks.json` |
+| Device authorization | `POST https://auth.21id.uz/oauth2/device/auth` ([device flow](/en/sign-in/qr-device)) |
 
-## Browser (public client)
+## JavaScript server
+
+The recommended setup. [openid-client](https://github.com/panva/openid-client) 6 creates `state`, `nonce` and the PKCE pair and checks the ID token. `session` is your server-side (or signed and encrypted cookie) session of this browser.
 
 ```js
-const b64 = (bytes) => btoa(String.fromCharCode(...bytes))
-  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
-const config = { client_id: "YOUR_CLIENT_ID", redirect_uri: "https://example.org/callback" };
+// npm install openid-client
+import * as client from "openid-client";
 
-async function signIn() {
-  const tx = { state: random(), nonce: random(), verifier: random() };
-  sessionStorage.setItem("oauth", JSON.stringify(tx));
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tx.verifier));
-  location.assign("https://auth.21id.uz/oauth2/auth?" + new URLSearchParams({
-    ...config, response_type: "code", scope: "openid profile",
-    state: tx.state, nonce: tx.nonce,
-    code_challenge: b64(new Uint8Array(hash)), code_challenge_method: "S256",
+const redirectUri = "https://example.org/callback";
+const config = await client.discovery(new URL("https://auth.21id.uz"), "YOUR_CLIENT_ID",
+  undefined, client.None()); // confidential: client.ClientSecretBasic(process.env.CLIENT_SECRET)
+client.enableNonRepudiationChecks(config); // also verify the ID token signature with the JWKS
+
+export async function login(session) {
+  const tx = { verifier: client.randomPKCECodeVerifier(), state: client.randomState(), nonce: client.randomNonce() };
+  session.oauth = tx;
+  return Response.redirect(client.buildAuthorizationUrl(config, {
+    redirect_uri: redirectUri, scope: "openid profile", state: tx.state, nonce: tx.nonce,
+    code_challenge: await client.calculatePKCECodeChallenge(tx.verifier), code_challenge_method: "S256",
   }));
 }
 
-async function finish() {
-  const query = new URLSearchParams(location.search);
+export async function callback(request, session) {
+  const tx = session.oauth;
+  delete session.oauth;
+  if (!tx) throw new Error("no sign-in in progress");
+  // request.url must be the public address: the redirect_uri is taken from it.
+  const tokens = await client.authorizationCodeGrant(config, new URL(request.url), {
+    pkceCodeVerifier: tx.verifier, expectedState: tx.state, expectedNonce: tx.nonce, idTokenExpected: true,
+  });
+  session.sub = tokens.claims().sub; // signature, issuer, audience, expiry and nonce checked
+}
+```
+
+## Browser only (public client)
+
+[oauth4webapi](https://github.com/panva/oauth4webapi) 3 runs in the page. It checks `state`, and the ID token's issuer, audience, expiry and `nonce`. It does **not** check the signature here: `auth.21id.uz` does not let your origin read the discovery document or the keys (no CORS headers), so the endpoints are written out. The token arrives straight from the token endpoint over TLS, which OpenID Connect accepts for your own page. A server must never trust an ID token that a browser sends it without verifying the signature; use the server flow above.
+
+```js
+// npm install oauth4webapi
+import * as oauth from "oauth4webapi";
+
+const as = {
+  issuer: "https://auth.21id.uz",
+  authorization_endpoint: "https://auth.21id.uz/oauth2/auth",
+  token_endpoint: "https://auth.21id.uz/oauth2/token",
+};
+const client = { client_id: "YOUR_CLIENT_ID" };
+const redirectUri = "https://example.org/callback";
+
+export async function signIn() {
+  const tx = {
+    state: oauth.generateRandomState(),
+    nonce: oauth.generateRandomNonce(),
+    verifier: oauth.generateRandomCodeVerifier(),
+  };
+  sessionStorage.setItem("oauth", JSON.stringify(tx));
+  const url = new URL(as.authorization_endpoint);
+  url.search = new URLSearchParams({
+    client_id: client.client_id, redirect_uri: redirectUri, response_type: "code", scope: "openid profile",
+    state: tx.state, nonce: tx.nonce,
+    code_challenge: await oauth.calculatePKCECodeChallenge(tx.verifier), code_challenge_method: "S256",
+  });
+  location.assign(url);
+}
+
+export async function finish() {
   const tx = JSON.parse(sessionStorage.getItem("oauth"));
   sessionStorage.removeItem("oauth");
-  if (!tx || query.get("state") !== tx.state) throw new Error("state mismatch");
-  if (query.has("error")) throw new Error(query.get("error"));
-  const response = await fetch("https://auth.21id.uz/oauth2/token", {
-    method: "POST",
-    body: new URLSearchParams({ ...config, grant_type: "authorization_code",
-      code: query.get("code"), code_verifier: tx.verifier }),
+  if (!tx) throw new Error("no sign-in in progress");
+  const params = oauth.validateAuthResponse(as, client, new URL(location.href), tx.state);
+  const response = await oauth.authorizationCodeGrantRequest(as, client, oauth.None(), params, redirectUri, tx.verifier);
+  const tokens = await oauth.processAuthorizationCodeResponse(as, client, response, {
+    expectedNonce: tx.nonce, requireIdToken: true,
   });
-  if (!response.ok) throw new Error("token exchange failed");
-  return response.json(); // validate the ID token and check its nonce equals tx.nonce
+  return { tokens, claims: oauth.getValidatedIdTokenClaims(tokens) };
 }
 ```
 
@@ -98,3 +146,22 @@ curl -u "$CLIENT_ID:$CLIENT_SECRET" "https://auth.21id.uz/oauth2/token" \
 ## Refresh
 
 Request `offline_access` to act while the student is away. Send `grant_type=refresh_token` and keep the new refresh token from the response.
+
+## Revoke, sign out and keys [#lifecycle]
+
+### Revoke a token [#revoke]
+
+```bash
+curl "https://auth.21id.uz/oauth2/revoke" -d client_id="$CLIENT_ID" -d token="$REFRESH_TOKEN"
+# confidential client: curl -u "$CLIENT_ID:$CLIENT_SECRET" … -d token="$REFRESH_TOKEN"
+```
+
+Send the access or the refresh token; both tokens of that sign-in stop working. The answer is `200` with an empty body, also for a token that is unknown or already revoked. You can only revoke your own app's tokens.
+
+### Sign out [#logout]
+
+Send the browser to `https://auth.21id.uz/oauth2/sessions/logout`. The student confirms, and ends on a 21ID "signed out" page. Apps cannot register a `post_logout_redirect_uri` or logout notification addresses, so do not send one and do not wait for a notification. This ends the sign-in session of the sign-in service only: it does not revoke your tokens, end your app's session or sign the student out of the 21ID portal. Revoke the token and delete your session first.
+
+### Keys and discovery [#jwks]
+
+ID tokens are signed with RS256. Pick the key from `https://auth.21id.uz/.well-known/jwks.json` by `kid`, and fetch the file again when you meet an unknown `kid`; OpenID libraries do this. Access tokens are opaque: do not decode them. Discovery at `https://auth.21id.uz/.well-known/openid-configuration` describes the whole sign-in server; it lists grant types that apps do not get. Apps use the code flow with PKCE `S256`, refresh tokens and, if enabled, the device flow. Read both files from your server, not from the browser.

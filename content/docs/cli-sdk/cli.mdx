@@ -8,10 +8,10 @@ description: "Install 21id, deploy your first mini-app, and every command and op
 ## Install [#install]
 
 <Callout type="warn">
-Homebrew and curl install published releases. Until the first release of `21id` is published, only [installing from source](#from-source) works.
+`21id` has no published release yet, so only [installing from source](#from-source) works. The Homebrew and curl commands and the release checks below are for after the first release. Parts marked **not released yet** are also missing from the `main` branch that you install from source.
 </Callout>
 
-### Homebrew
+### Homebrew (not released yet)
 
 ```bash
 brew install 21id/tap/id21
@@ -19,7 +19,7 @@ brew install 21id/tap/id21
 
 The formula is called `id21` (Homebrew names cannot start with a digit). The command it installs is `21id`.
 
-### curl
+### curl (not released yet)
 
 ```bash
 curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | sh
@@ -43,7 +43,7 @@ To read the script before running it, download it first, then `sh install.sh`.
 
 The builds are standalone: they need neither Bun nor Node. Linux builds need glibc, so musl systems such as Alpine are not supported.
 
-### What the checksum proves [#verify]
+### What the checksum proves (not released yet) [#verify]
 
 The checksum comes from the same release as the download. It catches a damaged or swapped file, but not a release that somebody with access to the repository replaced as a whole. For the stronger check, verify the build attestation, which proves the archive was built by this repository's release workflow. It needs the [GitHub CLI](https://cli.github.com); pick the archive for your computer:
 
@@ -74,6 +74,10 @@ cd packages/cli && bun link   # puts `21id` on your PATH
 6. Publish: `21id deploy`. The address of the app is printed.
 
 ## Interactive screen [#screen]
+
+<Callout type="warn">
+Not released yet: in the build from `main`, `21id` without arguments prints the help, there are no colors or progress line, and `--version` does not exist. The `widgets` field of `21id.json` is ignored.
+</Callout>
 
 Run `21id` without arguments in a terminal. The screen shows whether you are signed in and which project the current folder holds, and offers the actions that apply. Move with ↑ ↓ (or `j` `k`), run with Enter, leave with `q` or Esc.
 
@@ -125,6 +129,10 @@ Exit codes: `0` done, `1` failed, `2` wrong usage. The interactive screen exits 
 
 ## Sign out [#logout]
 
+<Callout type="warn">
+Not released yet: the build from `main` revokes only the refresh token, so without ongoing access the access token keeps working until it expires, and `--json` prints no `revoked` or `validUntil`.
+</Callout>
+
 `21id logout` revokes the access token, and the refresh token if you allowed ongoing access, then removes `token.json`. If 21ID cannot be reached, the file is still removed and the CLI says how long a copy of the token could keep working: until the access token expires (at most 1 hour), or up to 30 days with ongoing access. To end it at once, use **End all sessions** in the security settings of 21ID. The exit code stays `0`; with `--json`, scripts read `revoked` (and `validUntil` without ongoing access).
 
 ## Configuration [#configuration]
@@ -163,27 +171,28 @@ No environment variable changes where your token is sent: only the `login` optio
 
 ## Use in CI [#ci]
 
-`21id build` needs no sign-in, so CI can check that a project builds:
+`21id build` needs no sign-in, so CI can check that a project builds. Until there is a release, run the CLI from a clone (the job needs Bun):
 
 ```bash
-curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | TWENTYONE_VERSION=0.1.0 sh
-~/.local/bin/21id build --json
+git clone https://github.com/21id/serverless /tmp/21id
+(cd /tmp/21id && bun install)
+bun /tmp/21id/packages/cli/src/bin.ts build --json
 ```
 
-Pin the version and commit `21id.lock.json`. **Deploying from CI is not supported yet**: the only way to sign in is the device code confirmed by a person, and deploying needs a recent sign-in. Do not copy your `token.json` into CI.
+Check out a fixed commit in that clone and commit `21id.lock.json`. **Deploying from CI is not supported yet**: the only way to sign in is the device code confirmed by a person, and deploying needs a recent sign-in. Do not copy your `token.json` into CI.
 
 ## Update [#update]
 
-- Homebrew: `brew update && brew upgrade id21`.
-- curl: run the install command again. Set `TWENTYONE_VERSION` to go to a particular version.
+- Homebrew (after the first release): `brew update && brew upgrade id21`.
+- curl (after the first release): run the install command again. Set `TWENTYONE_VERSION` to go to a particular version.
 - From source: `git pull && bun install`.
 
 ## Uninstall [#uninstall]
 
 Run `21id logout` first to revoke the token. Then:
 
-- Homebrew: `brew uninstall id21`.
-- curl: `curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | sh -s -- --uninstall` (add the same `TWENTYONE_INSTALL_DIR` if you set one).
+- Homebrew (after the first release): `brew uninstall id21`.
+- curl (after the first release): `curl -fsSL https://github.com/21id/serverless/releases/latest/download/install.sh | sh -s -- --uninstall` (add the same `TWENTYONE_INSTALL_DIR` if you set one).
 - From source: `bun unlink` in `packages/cli`.
 
 Your projects stay. To remove the settings too: `rm -rf ~/.config/21id`.

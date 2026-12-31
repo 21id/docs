@@ -36,6 +36,11 @@ JSON values with an optional lifetime in seconds. Key 1–512 characters, value 
 
 <Example preset="notes" />
 
+## Platform data in your database [#platform-data]
+
+- [Moderated messages](/en/mini-apps/apis#moderated) are kept by 21ID, and deleting an account removes them there. Store only your own additions, such as a colour or a position, keyed by the message `id`. Do not copy texts or authors.
+- [Logtime](/en/mini-apps/apis#logtime-feedback) takes one call a week of data. Cache past weeks per student `sub`, and keep only what your app shows.
+
 ## npm packages [#packages]
 
 Import by URL with an exact version. The CLI downloads at build time, records a hash in `21id.lock.json` and bundles the code: nothing is downloaded at run time.
