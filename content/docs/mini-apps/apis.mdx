@@ -82,7 +82,8 @@ With `signed: true` the recipient sees the author. With `signed: false` there is
 | --- | --- | --- |
 | `invalid_session` | 401 | No student session |
 | `insufficient_scope` | 403 | No grant, or the app is not listed for this student |
-| `audience_empty` | 404 | Nobody but the author would receive it |
+| `audience_empty` | 404 | A `user` or `wave` audience with nobody but the author, or an unknown tribe name. A known tribe is accepted; its members are found at delivery |
+| (no code) | 502 / 503 | `submit` to a tribe 21ID does not know yet while School 21 is unavailable. Retry later |
 | `sender_paused` | 403 | `submit`: this student's messages are paused for review |
 | `rate_limited` | 429 | More than 60 `audience_empty` answers to this student in this app in an hour |
 | `message_not_found` | 404 | `guess`: the message was not delivered to this student by this app, including any tree item |
