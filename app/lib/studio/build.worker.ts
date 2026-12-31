@@ -9,7 +9,9 @@ export type BuildRequest = Pick<BuildInput, "files" | "appId" | "preview">;
 
 let ready: Promise<void> | undefined;
 
-self.onmessage = async ({ data }: MessageEvent<BuildRequest>) => {
+self.onmessage = async ({ data, origin }: MessageEvent<BuildRequest>) => {
+  // A dedicated worker hears only the page that made it, whose messages carry no other origin.
+  if (origin && origin !== self.location.origin) return;
   try {
     await (ready ??= esbuild.initialize({ wasmURL: "/vendor/esbuild.wasm", worker: false }).catch((error) => {
       ready = undefined;

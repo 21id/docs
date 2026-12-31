@@ -29,7 +29,9 @@ export async function openPage() {
   let next = 0;
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
-    waiting.get(message.id)?.(message);
+    const answer = waiting.get(message.id);
+    // Events carry no id of a call of ours.
+    if (typeof answer === "function") answer(message);
     waiting.delete(message.id);
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => {

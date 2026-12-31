@@ -125,7 +125,7 @@ export function Playground({ lang, preset = "signin", compact = false }: { lang:
         <button type="button" onClick={() => { load(PRESETS[name]); start({ code: PRESETS[name] }); setNotice(""); }}>{t.reset}</button>
         <button type="button" onClick={() => void navigator.clipboard.writeText(`${code.html}\n\n<style>\n${code.css}\n</style>\n\n<script type="module">\n${code.js}\n</script>\n`).then(() => setNotice(t.copied))}>{t.copy}</button>
         <button type="button" onClick={() => void share()}>{t.share}</button>
-        {compact && <a href={`/${lang}/playground?preset=${name}`}>{t.open}</a>}
+        {compact && <a href={`/${lang}/playground?preset=${encodeURIComponent(name)}`}>{t.open}</a>}
         <label className="pg-check">
           <input type="checkbox" checked={dark} onChange={(e) => { setDark(e.target.checked); start({ dark: e.target.checked }); }} />
           {t.theme}

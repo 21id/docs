@@ -1,6 +1,7 @@
 // `21id build` in the browser: the same resolution rules, lock file, limits and archive
 // layout, with esbuild instead of Bun. It only transforms text; nothing is evaluated.
 import type { BuildOptions, Loader, Plugin, build as esbuildBuild } from "esbuild-wasm";
+import { elements, splice, type Attribute, type Element } from "./html";
 import type { ArchiveFile } from "./tar";
 
 export const ESM = "https://esm.sh";
@@ -149,7 +150,7 @@ function plugin(input: BuildInput, config: Config, lock: ReturnType<typeof esmLo
         if (namespace === "esm") {
           if (path.startsWith("node:")) return { path, external: true };
           const url = new URL(path, (await lock.load(importer)).url);
-          if ((!/^([./]|https?:)/.test(path) && !path.startsWith(ESM)) || url.origin !== ESM)
+          if (!/^([./]|https?:)/.test(path) || url.origin !== ESM)
             fail(new BuildError("foreign_import", `${importer} imports "${path}" from outside ${ESM}`));
           return { path: url.href, namespace: "esm" };
         }
@@ -196,15 +197,15 @@ function plugin(input: BuildInput, config: Config, lock: ReturnType<typeof esmLo
 
 /** Local scripts and stylesheets of a page, the entry points the CLI compiles. */
 function references(html: string, page: string, prefix: string) {
-  const found: { tag: string; ref: string; file: string; style: boolean }[] = [];
-  for (const [tag] of html.matchAll(/<script\b[^>]*>\s*<\/script>|<link\b[^>]*>/gi)) {
-    const style = /^<link/i.test(tag);
-    if (style && !/\brel\s*=\s*["']?stylesheet\b/i.test(tag)) continue;
-    const ref = (style ? /\shref\s*=\s*(["'])(.*?)\1/i : /\ssrc\s*=\s*(["'])(.*?)\1/i).exec(tag)?.[2];
-    if (!ref || /^([a-z][\w+.-]*:|\/\/|#)/i.test(ref)) continue;
-    const path = ref.replace(/[?#].*$/, "");
+  const found: { element: Element; ref: Attribute; file: string; style: boolean }[] = [];
+  for (const element of elements(html)) {
+    const style = element.name === "link" && /(^|\s)stylesheet(\s|$)/i.test(element.attributes.get("rel")?.value ?? "");
+    if (!style && !(element.name === "script" && !element.text.trim())) continue;
+    const ref = element.attributes.get(style ? "href" : "src");
+    if (!ref?.value || /^([a-z][\w+.-]*:|\/\/|#)/i.test(ref.value)) continue;
+    const path = ref.value.replace(/[?#].*$/, "");
     const file = path.startsWith("/") ? prefix + path.slice(1) : join(page, path);
-    found.push({ tag, ref, file, style });
+    found.push({ element, ref, file, style });
   }
   return found;
 }
@@ -279,15 +280,16 @@ export async function buildProject(input: BuildInput): Promise<BuildResult> {
   for (const path of assets) if (!/\.(tsx?|jsx|html)$/.test(path)) published.set(path.slice(prefix.length), files.get(path)!);
   for (const [name, body] of output) published.set(name, body);
   for (const page of pages) {
-    let html = texts.get(page)!;
+    const edits: [number, number, string][] = [];
     const styles: string[] = [];
-    for (const { tag, ref, file, style } of refs.get(page)!) {
+    for (const { element, ref, file, style } of refs.get(page)!) {
       const out = built.get(file)!;
-      let next = tag.replace(ref, `/${out.path}`);
-      if (!style && !/\stype\s*=/i.test(next)) next = next.replace(/^<script/i, '<script type="module"');
-      html = html.replace(tag, () => next);
+      edits.push([ref.from, ref.to, `/${out.path}`]);
+      const after = element.start + "<script".length;
+      if (!style && !element.attributes.has("type")) edits.push([after, after, ' type="module"']);
       if (out.css) styles.push(`<link rel="stylesheet" href="/${out.css}">`);
     }
+    let html = splice(texts.get(page)!, edits);
     if (styles.length) html = html.includes("</head>") ? html.replace("</head>", () => `${styles.join("")}</head>`) : styles.join("") + html;
     published.set(page.slice(prefix.length), encoder.encode(html));
   }
@@ -319,32 +321,43 @@ function preview(
   input: BuildInput,
   prefix: string,
   texts: Map<string, string>,
-  refs: Map<string, { tag: string; file: string }[]>,
+  refs: Map<string, { element: Element; file: string }[]>,
   built: Map<string, { path: string; css?: string }>,
   output: Map<string, Uint8Array>,
   server: Uint8Array | null,
 ): Preview {
   const page = `${prefix}index.html`;
-  let html = texts.get(page);
-  if (html === undefined) throw new BuildError("no_page", `The preview needs ${page}`);
+  const source = texts.get(page);
+  if (source === undefined) throw new BuildError("no_page", `The preview needs ${page}`);
   const css: string[] = [];
   const js: string[] = [];
-  for (const { tag, file } of refs.get(page)!) {
+  const edits: [number, number, string][] = [];
+  for (const { element, file } of refs.get(page)!) {
     const out = built.get(file)!;
     for (const name of [out.path, out.css])
       if (name) (name.endsWith(".css") ? css : js).push(decoder.decode(output.get(name)));
-    html = html.replace(tag, "");
+    edits.push([element.start, element.end, ""]);
   }
-  for (const [, style] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css.push(style!);
-  html = (/<body\b[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html).replace(/<style\b[\s\S]*?<\/style>/gi, "");
-  // Images of the page itself: the frame cannot load them, so they travel as data: URLs.
-  html = html.replace(/(\ssrc\s*=\s*)(["'])(?![a-z]+:|\/\/)(.*?)\2/gi, (all, start: string, quote: string, ref: string) => {
-    const data = input.files.get(ref.startsWith("/") ? prefix + ref.slice(1) : join(page, ref));
-    if (!data) return all;
-    const type = extension(ref) === "svg" ? "image/svg+xml" : `image/${extension(ref)}`;
+  const all = elements(source);
+  for (const element of all) {
+    if (element.name === "style") {
+      css.push(element.text);
+      edits.push([element.start, element.end, ""]);
+      continue;
+    }
+    // Images of the page itself: the frame cannot load them, so they travel as data: URLs.
+    const src = element.attributes.get("src");
+    if (!src?.value || /^([a-z]+:|\/\/)/i.test(src.value) || refs.get(page)!.some((r) => r.element.start === element.start)) continue;
+    const data = input.files.get(src.value.startsWith("/") ? prefix + src.value.slice(1) : join(page, src.value));
+    if (!data) continue;
+    const type = extension(src.value) === "svg" ? "image/svg+xml" : `image/${extension(src.value)}`;
     let binary = "";
     for (const byte of data) binary += String.fromCharCode(byte);
-    return `${start}${quote}data:${type};base64,${btoa(binary)}${quote}`;
-  });
+    edits.push([src.from, src.to, `data:${type};base64,${btoa(binary)}`]);
+  }
+  // Only what stands inside <body>, when the page has one.
+  const body = all.find((element) => element.name === "body");
+  const closing = source.toLowerCase().lastIndexOf("</body>");
+  const html = body && closing >= body.open ? splice(source, edits, body.open, closing) : splice(source, edits);
   return { html, css: css.join("\n"), js, server: server && decoder.decode(server) };
 }

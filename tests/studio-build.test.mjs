@@ -93,3 +93,31 @@ test("the starter app builds", { skip: !existsSync("../serverless/examples/start
   const result = await run(input);
   assert.ok(result.files.some((file) => file.path === "server.js"));
 });
+
+test("pages are read as markup: comments, odd spacing and text inside scripts are not tags", async () => {
+  const html = [
+    "<!doctype html><head>",
+    '<!-- <script src="removed.ts"></script> <link rel="stylesheet" href="removed.css"> -->',
+    "<style>p::after{content:'<img src=icon.svg>'}</style >",
+    '<link href=style.css rel="stylesheet" data-note="a > b">',
+    "</head><body>",
+    '<img data-note="<script src=removed.ts></script>" src="icon.svg">',
+    '<textarea><script src="removed.ts"></script></textarea>',
+    "<STYLE media=all>b{}</STYLE >",
+    '<script src = "./main.ts" ></script >',
+    "</body>",
+  ].join("\n");
+  const input = { esbuild, appId: "a", sdk, fetch: async () => new Response("export const n = 1;") };
+  const published = await buildProject({ ...input, files: project({ "public/index.html": html }) });
+  const page = read(published.files.find((file) => file.path === "public/index.html").data);
+  assert.match(page, /<script type="module" src = "\/main-\w+\.js" ><\/script >/);
+  assert.match(page, /<link href=\/style-\w+\.css rel="stylesheet"/);
+  assert.ok(page.includes('<!-- <script src="removed.ts"></script>'));
+  assert.ok(page.includes('data-note="<script src=removed.ts></script>"'));
+  const { preview } = await buildProject({ ...input, preview: true, files: project({ "public/index.html": html }) });
+  assert.match(preview.css, /b\{\}/);
+  assert.match(preview.css, /content:'<img src=icon\.svg>'/);
+  assert.doesNotMatch(preview.html, /<style|main\.ts/i);
+  assert.match(preview.html, /src="data:image\/svg\+xml;base64,/);
+  assert.equal(preview.js.length, 1);
+});

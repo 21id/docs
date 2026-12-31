@@ -1,6 +1,7 @@
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { createShikiHighlighter } from "fumadocs-core/highlight/shiki";
 import { createOpenAPIPage } from "fumadocs-openapi/ui";
+import { Callout } from "fumadocs-ui/components/callout";
 import { createHighlighter } from "shiki";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 import { DocsLayout } from "fumadocs-ui/layouts/notebook";
@@ -64,6 +65,9 @@ function Article({ lang, path, api, title, description, markdownUrl }: {
       <DocsDescription>{description}</DocsDescription>
       <PageActions lang={lang} markdownUrl={markdownUrl} />
       <DocsBody>
+        {api !== null && lang === "ru" && (
+          <Callout>Эта страница собрана из OpenAPI-файла, поэтому описания операций и полей — на английском.</Callout>
+        )}
         {content ? <content.Mdx components={mdxComponents} /> : <OpenAPIPage {...api!} />}
       </DocsBody>
       <SiteFooter lang={lang} />
