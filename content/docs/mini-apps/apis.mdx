@@ -20,12 +20,12 @@ try {
 
 | Method | Permission | Result |
 | --- | --- | --- |
-| `me` | `openid` | The claims of the student |
+| `me` | `openid` | The claims of the signed-in user, with [`account_type`](/en/sign-in/permissions#account-type) |
 | `contacts` | `contacts:read` | `{ telegram, phone, other, sharing }` |
 | `communities` | `communities:read` | `{ items: [{ id, title }] }` |
 | `card` | `card:read` | `{ card: { student_id, document, issued_at } \| null }` |
 | `directory.search` | `directory:read` | `q, campus, wave, tribe, parallel, after, limit` (up to 50). One call a second per student. |
-| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key`. Listed apps only, with approved [templates](/en/sign-in/messages). May answer `recipient_refused` or `rate_limited`: see [refusals](/en/sign-in/messages#refused). |
+| `messages.send` | `messages:send` | `template_id, recipient, values, idempotency_key, image?` ([`image`](/en/sign-in/messages#images) needs `messages:images`). Listed apps only, with approved [templates](/en/sign-in/messages). May answer `recipient_refused` or `rate_limited`: see [refusals](/en/sign-in/messages#refused). |
 
 ## Moderated messages [#moderated]
 
@@ -51,14 +51,16 @@ try {
 
 | Method | Parameters | Result |
 | --- | --- | --- |
-| `moderated.submit` | `{ idempotency_key, audience, text, signed }` | `{ id, status: "pending" }` |
+| `moderated.submit` | `{ idempotency_key, audience, text, signed, image? }` | `{ id, status: "pending" }` |
 | `moderated.mine` | `{ after? }` | `{ items: [{ id, audience, text, signed, status, reason?, created_at, decided_at?, recipients?, delivered? }], next }`: what this student wrote |
-| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next }`: what was delivered to this student |
+| `moderated.received` | `{ after? }` | `{ items: [{ id, audience_type, text, received_at, signed, author?, guesses_left, hint? }], next, official? }`: what was delivered to this student |
 | `moderated.guess` | `{ id, nickname }` | `{ correct, guesses_left, hint?, author? }` |
 | `moderated.wall` | `{ after? }` | `{ items: [{ id, text, signed, author?, approved_at }], next }`: approved tree items of this app |
 
 - `idempotency_key` is a UUID. `audience` is `{ type: "user" | "tribe" | "wave", value }` or `{ type: "tree" }` without `value`. A user is named by nickname; a tribe and a wave by the names `directory.search` returns.
 - `text` is 1–600 characters, 1–200 for the tree, and not blank. Show it as text, never as HTML.
+- `image` is optional, in the [format and size of message images](/en/sign-in/messages#images), and needs no extra permission because the message is approved first. The text limits stay the same. A bad image answers `invalid_image` or `invalid_params`.
+- The first page of `moderated.received` may also carry `official: [{ id, audience_type: "all", from_name, official: true, text, received_at, signed: true, guesses_left: 0 }]`: messages from the 21ID administration to everyone, in the reader's language. Show them as such, with `from_name`.
 - `author` is `{ nickname, photo_url }`; `photo_url` may be `null`.
 - Lists are newest first, 20 to a page. Pass `next` back as `after`; `null` means the end.
 

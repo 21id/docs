@@ -8,7 +8,7 @@ description: "Ask only for what you need, and know which permissions a student m
 | Scope | You get |
 | --- | --- |
 | `openid` | Sign-in and a stable `sub` |
-| `profile` | `preferred_username`, `given_name`, `family_name` (also `login`, `name`, `surname`) |
+| `profile` | `preferred_username`, `given_name`, `family_name` (also `login`, `name`, `surname`); `account_type` for [staff](#account-type) |
 | `s21:campus` | `campus`, `wave`, `parallel` |
 | `email` | `email` (also `personal_email`) |
 | `phone` | `phone_number` (also `phone`) |
@@ -22,10 +22,17 @@ description: "Ask only for what you need, and know which permissions a student m
 | `school:logtime:read` | Mini-app method [`logtime`](/en/mini-apps/apis#logtime-feedback) (sensitive) |
 | `school:feedback:read` | Mini-app method [`feedback`](/en/mini-apps/apis#logtime-feedback), without reviewer identities (sensitive) |
 | `messages:send` | [Delegated messages](/en/sign-in/messages) (sensitive) |
+| `messages:images` | [Images](/en/sign-in/messages#images) in delegated messages (sensitive, granted by an administrator, because nobody reviews each image) |
 | `messages:moderated` | [Moderated messages](/en/mini-apps/apis#moderated) (sensitive, granted by an administrator) |
 | `app.<provider>.<action>` | [Actions of other apps](/en/sign-in/actions) |
 
 Empty values are left out. There are no `*_verified` claims. The live list with titles is at [`app.21id.uz/auth/scopes`](https://app.21id.uz/auth/scopes); `admin_granted: true` there marks a permission an administrator gives to a named app, which you cannot request. `messages:send` covers the sender; a recipient who turned app messages off still [refuses](/en/sign-in/messages#refused). Students see their sign-ins and can remove your access in the portal.
+
+## Staff accounts [#account-type]
+
+Some accounts belong to 21ID staff, not to School 21 students. For them the `profile` scope adds `account_type`: `adm` (Administration) or `sup` (Support). The claim is absent for students. Their username starts with the same prefix and an underscore, such as `sup_name`; they have no campus, wave or other School 21 data, and School 21 methods answer `403 not_a_student`.
+
+`account_type` is a label and grants no rights: do not treat it as a role in your app.
 
 ## Required and optional [#required]
 
