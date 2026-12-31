@@ -1,5 +1,6 @@
 {
   "name": "21id-docs",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
