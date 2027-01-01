@@ -5,8 +5,6 @@ description: "Show your app to anyone and ask for sign-in only when something ne
 
 `open()` starts your app without asking anything. The student signs in later, from a button, when an action needs them.
 
-<Callout>`open()` and `visitor()` are in the SDK now and work on today's platform. Opening **inside 21ID** without consent and without sign-in is **coming soon**: until then 21ID signs the student in as the app opens.</Callout>
-
 ## How opening works [#opening]
 
 ```ts
@@ -19,7 +17,7 @@ app.visitor.id;  // random id of this browser for this app
 
 `open()` never shows a consent screen and never leaves the page. `app.fetch("/api/…")` sends the session when there is one and `x-21id-visitor` always.
 
-| Where the app is opened | Today | Coming soon |
+| Where the app is opened | Without a new compatibility date | With `2027-01-01` or later |
 | --- | --- | --- |
 | Inside 21ID | `user` is set at once | `user` is null until `signIn()`, or `resume` signs in a student who already agreed |
 | On your own domain | `user` is null, or restored from this tab | The same |
@@ -54,7 +52,7 @@ button.onclick = async () => {
 
 - It is not derived from the account, and it changes with another browser, device or cleared storage.
 - The browser sends it, so anyone can send any value. Use it for drafts, votes you can afford to lose, or counting. Never as proof of who someone is or as the only limit on an action.
-- `visitor(request)` returns null on today's platform, which does not pass the header to your server yet (**coming soon**). `21id dev` with **New 21ID** ticked does pass it.
+- `visitor(request)` returns null for a release published before 21ID passed this header: deploy again to receive it.
 
 ## Public and private routes [#server]
 
@@ -72,7 +70,7 @@ Public routes are open to the whole internet: return nothing personal, cache, an
 
 `api21()` and `school21()` for a student's own data, called with `null`, throw `Api21Error` with `status` 401 and `code` `unauthenticated`, without calling 21ID. `Api21Error` is a kind of `RpcError`.
 
-**Coming soon:** the gateway answers calls without a session with 401 `unauthenticated`; a session that is no longer valid stays 401 `invalid_session`.
+The gateway answers calls without a session with 401 `unauthenticated`; a session that is no longer valid stays 401 `invalid_session`.
 
 ## From connect() to open() [#move]
 
@@ -88,5 +86,5 @@ Public routes are open to the whole internet: return nothing personal, cache, an
 1. Update the SDK in `vendor/21id-app` (`21id init` in an empty folder gives the current copy) and run `bun install`.
 2. Replace `connect()` with `open()` and add a sign-in button or a gate where data is needed.
 3. Check every server route for `session()` returning null.
-4. Try both platforms in `21id dev`: tick **New 21ID** for the coming one.
-5. **Coming soon:** set a [compatibility date](/en/cli-sdk/compatibility) of `2027-01-01` or later in `21id.json`, so that 21ID opens the app without sign-in.
+4. Try both platforms in `21id dev`: tick **New 21ID** for a new compatibility date.
+5. Set a [compatibility date](/en/cli-sdk/compatibility) of `2027-01-01` or later in `21id.json`, so that 21ID opens the app without sign-in.
