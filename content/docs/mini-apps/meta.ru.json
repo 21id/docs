@@ -1,1 +1,1 @@
-{ "title": "Мини-приложения", "description": "Приложения внутри 21ID", "root": true, "pages": ["index","quickstart","move","launch","open","verify","data","apis","ai","widgets","files","hosting"] }
+{ "title": "Мини-приложения", "description": "Приложения внутри 21ID", "root": true, "pages": ["index","quickstart","move","launch","open","verify","data","apis","ai","widgets","files","mail","hosting"] }

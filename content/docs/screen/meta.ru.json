@@ -1,1 +1,1 @@
-{"title": "Экраны", "description": "21ID Screen", "root": true, "pages": ["index", "build", "view-format", "deploy", "identity", "setup", "protocol", "doors", "booking"]}
+{"title": "Экраны", "description": "21ID Screen", "root": true, "pages": ["index", "build", "view-format", "deploy", "identity", "setup", "protocol", "doors", "guests", "booking"]}
