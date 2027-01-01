@@ -30,6 +30,7 @@ An app behaves according to its compatibility date. Old behaviour is never remov
 | Since | Flag | Turn off with | What changes |
 | --- | --- | --- | --- |
 | 2027-01-01 | `optional_sign_in` | `sign_in_on_open` | 21ID opens the app without consent and without sign-in; consent appears only when the app calls [`signIn()`](/en/mini-apps/open) |
+| 2027-01-01 | `streaming_answers` | `buffered_answers` | A `text/event-stream` answer of your app's server is passed on as it is written, for up to 120 seconds. Before, it is read whole and ends at 10 seconds. One visitor address may hold 3 such streams of an app |
 
 ## HTTP API and releases [#api]
 
