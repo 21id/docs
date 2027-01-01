@@ -3,17 +3,13 @@ title: "Старт за пять минут"
 description: "От пустой папки до опубликованного приложения."
 ---
 
-Нужны [Bun](https://bun.sh) 1.4.5 или новее и аккаунт 21ID.
+Нужны [Node.js](https://nodejs.org) 18 или новее, [Bun](https://bun.sh) 1.4.5 или новее и аккаунт 21ID.
 
 1. **Зарегистрируйте приложение** на [портале 21ID](https://app.21id.uz/). В настройках мини-приложения выберите *хостинг 21ID* и короткое имя (slug).
-2. **Установите CLI и создайте проект.** `21id-cli` и `@21id/app` пока не в npm; `21id init` копирует SDK в `vendor/21id-app`, закоммитьте эту папку. Все способы [установить CLI](/ru/cli-sdk/cli#install) описаны там; Homebrew и curl заработают только после первого релиза, а пока ставьте из исходников:
+2. **Установите CLI и создайте проект.** `21id init` копирует SDK в `vendor/21id-app`, закоммитьте эту папку. Есть и [другие способы установить CLI](/ru/cli-sdk/cli#install).
 
 ```bash
-git clone https://github.com/21id/serverless
-cd serverless
-bun install
-(cd packages/cli && bun link)
-cd ..
+npm i -g @21id/cli
 21id init my-app
 cd my-app
 bun install

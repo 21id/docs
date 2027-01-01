@@ -7,9 +7,16 @@ description: "Install 21id, deploy your first mini-app, and every command and op
 
 ## Install [#install]
 
-<Callout type="warn">
-`21id` has no published release yet, so only [installing from source](#from-source) works. The Homebrew and curl commands and the release checks below are for after the first release. Parts marked **not released yet** are also missing from the `main` branch that you install from source.
-</Callout>
+### npm [#npm]
+
+Needs Node.js 18 or newer.
+
+```bash
+npx @21id/cli --help   # run without installing
+npm i -g @21id/cli     # install the `21id` command
+```
+
+Homebrew and curl are not released yet; the commands below are for later. You can also [install from source](#from-source).
 
 ### Homebrew (not released yet)
 
@@ -214,13 +221,3 @@ Your projects stay. To remove the settings too: `rm -rf ~/.config/21id`.
 | `no longer matches 21id.lock.json` | If you expected the change, run with `--update-lock` and review the difference |
 | `dev` cannot start on its port | Choose another with `--port` |
 | The terminal looks broken | Run `reset` |
-
-## Install [#install]
-
-After the first release (not available yet):
-
-```bash
-npx 21id --help
-npm i -g 21id
-brew install 21id/tap/21id
-```
