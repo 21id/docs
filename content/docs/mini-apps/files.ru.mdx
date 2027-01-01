@@ -1,0 +1,203 @@
+---
+title: "Файлы"
+description: "Приватное хранилище файлов для приложений на хостинге: загрузка, подписанные ссылки, лимиты."
+---
+
+Приложение на хостинге может хранить файлы до 100 МБ каждый. Администратор 21ID включает файлы для приложения и задаёт лимиты. Файлы приватны: вызывать `files` может **только ваш сервер**, и он решает, кому читать и писать. Браузер отправляет и получает данные прямо из хранилища по коротким подписанным адресам, поэтому лимит ответа сервера в 5 МБ не действует.
+
+## Сервер
+
+```ts
+import { files } from "@21id/app/server";
+
+const started = await files.upload("tracks/a.mp3", { type: "audio/mpeg", size, userId });
+// в браузере: await uploadFile(started, file)
+await files.complete(started.upload_id);
+const { url } = await files.link("tracks/a.mp3", { expires: 3600, download: "A.mp3" });
+```
+
+| Вызов | Что делает |
+| --- | --- |
+| `upload(path, { type, size, sha256?, maxAge?, userId? })` | Резервирует место. Возвращает `upload_id`, `method`, `url`, `headers`; больше 50 МБ: `part_size` и `parts`. |
+| `complete(uploadId)` | Проверяет размер, тип и хеш сохранённого объекта и публикует файл. |
+| `link(path, { expires?, download? })` | Ссылка на 1–3600 секунд (по умолчанию 300). |
+| `list(prefix?, cursor?)`, `info(path)`, `remove(path)`, `usage()` | 100 записей на страницу. |
+| `put(path, data, { type })`, `get(path)` | Маленькие файлы, до 5 МБ, с сервера. |
+
+В браузере `uploadFile(started, file, onProgress)` и `download(url)` берутся из `@21id/app/client`. Внутри 21ID скачивание открывает портал, спросив студента.
+
+## Правила
+
+- Путь относительный, 1–512 символов, без `.`, `..`, пустых частей, обратных слешей и управляющих символов.
+- Тип и точный размер входят в подпись адреса: другой файл не будет принят.
+- В браузере показываются только изображения (не SVG), аудио, видео, PDF и простой текст. Всё остальное, включая HTML и скрипты, всегда скачивается.
+- Ссылка работает у любого, кто её получил, пока не истечёт. Проверяйте студента до выдачи.
+- Передавайте `userId` (`sub` студента, который пользуется приложением) для его файлов: удаление аккаунта удалит их, а выгрузка данных включит (до 100 МБ).
+- Файлы удалённого приложения стираются через 30 дней. Незавершённые загрузки удаляются после истечения.
+
+## Лимиты
+
+| Лимит | По умолчанию |
+| --- | --- |
+| Всего места | 200 МБ |
+| Один файл | 100 МБ |
+| Скачивания в месяц (выданные ссылки × размер) | 5 ГБ |
+| Число файлов | 10 000 |
+
+Ошибки: `files_disabled`, `file_too_large`, `quota_exceeded`, `download_limit`, `upload_incomplete`, `upload_mismatch`, `upload_expired`, `file_not_found`, `unknown_user`.
+
+## CLI и локальная разработка
+
+`21id files ls [prefix] | put <file> [path] | get <path> [file] | rm <path> | usage` работают с обычным входом (`--type` задаёт MIME-тип). `21id dev` хранит файлы в `.21id/dev/files`: файлы включены, лимиты по умолчанию.
+
+## Полный пример: аудиоплеер
+
+```ts title="src/server.ts"
+import { files, handleSession, RpcError, session } from "@21id/app/server";
+
+const MAX = 100 * 1024 * 1024;
+const bad = (error: string, status = 400) => Response.json({ error }, { status });
+
+/** Everyone signed in may listen; only the uploader may remove. The app decides, not 21ID. */
+const own = (path: string, sub: string) => path.startsWith(`tracks/${sub}/`);
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const signIn = await handleSession(request);
+    if (signIn) return signIn;
+    const me = await session(request);
+    if (!me) return bad("Sign in first", 401);
+    const { pathname, searchParams } = new URL(request.url);
+    const body = request.method === "POST" ? ((await request.json().catch(() => ({}))) as Record<string, unknown>) : {};
+    try {
+      if (pathname === "/api/tracks" && request.method === "GET") {
+        const page = await files.list("tracks/", searchParams.get("cursor") ?? undefined);
+        return Response.json({ tracks: page.items.map((f) => ({ path: f.path, size: f.size, mine: own(f.path, me.user.sub) })), next: page.next });
+      }
+      if (pathname === "/api/upload" && request.method === "POST") {
+        const { name, type, size } = body;
+        if (typeof name !== "string" || typeof type !== "string" || !type.startsWith("audio/") || typeof size !== "number" || size > MAX)
+          return bad("Choose an audio file up to 100 MB");
+        const safe = name.replace(/[^\p{L}\p{N} ._-]/gu, "_").replace(/^\.+/, "").slice(-100) || "track";
+        return Response.json(await files.upload(`tracks/${me.user.sub}/${safe}`, { type, size, userId: me.user.sub }));
+      }
+      if (pathname === "/api/complete" && request.method === "POST") return Response.json(await files.complete(String(body.upload_id)));
+      const path = String(body.path);
+      if (!path.startsWith("tracks/")) return bad("Not a track", 404);
+      // A link works for an hour, long enough to play a track to the end.
+      if (pathname === "/api/link") return Response.json(await files.link(path, { expires: 3600, download: body.download === true }));
+      if (pathname === "/api/remove") {
+        if (!own(path, me.user.sub)) return bad("Only your own tracks", 403);
+        return Response.json(await files.remove(path));
+      }
+      return bad("Not found", 404);
+    } catch (error) {
+      if (!(error instanceof RpcError)) throw error;
+      return Response.json({ error: error.message, code: error.code }, { status: error.status });
+    }
+  },
+};
+```
+
+```ts title="public/main.ts"
+import { connect, download, theme, uploadFile } from "@21id/app/client";
+
+interface Track {
+  path: string;
+  size: number;
+  mine: boolean;
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const status = (text: string) => ($("status").textContent = text);
+const name = (path: string) => path.split("/").at(-1)!;
+
+const app = await connect({ scope: "openid profile" });
+
+async function api(path: string, body?: object) {
+  const response = await app!.fetch(path, body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? "Something went wrong");
+  return data;
+}
+
+const guard = (work: () => Promise<unknown>) => () => void work().catch((error) => status((error as Error).message));
+
+function button(label: string, work: () => Promise<unknown>) {
+  const element = document.createElement("button");
+  element.textContent = label;
+  element.onclick = guard(work);
+  return element;
+}
+
+async function show() {
+  const { tracks } = (await api("/api/tracks")) as { tracks: Track[] };
+  $("tracks").replaceChildren(
+    ...tracks.map((track) => {
+      const item = document.createElement("li");
+      const title = document.createElement("span");
+      title.textContent = `${name(track.path)} (${(track.size / 1024 / 1024).toFixed(1)} MB)`;
+      item.append(
+        title,
+        button("Play", async () => {
+          const player = $<HTMLAudioElement>("player");
+          // The player streams from storage with ranges: nothing passes through your server.
+          player.src = (await api("/api/link", { path: track.path })).url;
+          await player.play();
+        }),
+        button("Download", async () => download((await api("/api/link", { path: track.path, download: true })).url)),
+      );
+      if (track.mine) item.append(button("Remove", async () => (await api("/api/remove", { path: track.path }), show())));
+      return item;
+    }),
+  );
+}
+
+if (app) {
+  document.documentElement.dataset.theme = theme();
+  const input = $<HTMLInputElement>("file");
+  input.onchange = guard(async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const started = await api("/api/upload", { name: file.name, type: file.type, size: file.size });
+    await uploadFile(started, file, (sent) => status(`Uploading ${Math.round((sent / file.size) * 100)}%`));
+    await api("/api/complete", { upload_id: started.upload_id });
+    status("Added");
+    input.value = "";
+    await show();
+  });
+  await show();
+}
+```
+
+```html title="public/index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Music</title>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Music</h1>
+      <label class="upload">Add a track <input id="file" type="file" accept="audio/*" /></label>
+      <audio id="player" controls></audio>
+      <ul id="tracks"></ul>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
+```
+
+```json title="21id.json"
+{
+  "slug": "music",
+  "public": "public",
+  "server": "src/server.ts",
+  "scopes": []
+}
+```

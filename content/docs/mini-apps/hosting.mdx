@@ -22,7 +22,7 @@ Limits: upload 25 MB; static files 20 MB and 500 files; server bundle 2 MB. A pa
 ## Runtime [#runtime]
 
 - A gVisor container: 128 MB memory, a quarter of a CPU, 64 processes, read-only file system, 16 MB `/tmp`. Keep data in `db` or `kv`.
-- Starts on the first request, stops after 5 idle minutes. At most 5 apps run at once; when all are busy a request gets `503 busy`.
+- Starts on the first request, stops after 5 idle minutes. At most 5 apps run at once, and one owner's apps hold at most 2 of those places (1 while not listed); when all are busy a request gets `503 busy`.
 - Only `/api/*` and schedules reach your server. Request 1 MB, response 5 MB, 10 seconds, 20 in flight per app, 60 a minute per session or address.
 - Cookies with a `Domain` attribute are removed. `/_21id/` is reserved.
 - Outbound HTTP(S) goes through a proxy: public addresses only, 120 connections and 50 MB a minute.

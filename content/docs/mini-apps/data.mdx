@@ -26,7 +26,7 @@ One private database per app, reached only through `db`. It survives deploys and
 - One statement per query with `?` parameters; `db.batch` runs up to 100 in one transaction.
 - `db.migrate` applies each migration id once, in order.
 - Refused: `ATTACH`, `DETACH`, `PRAGMA`, your own `BEGIN`/`COMMIT`/`SAVEPOINT`, `load_extension`.
-- 50 MB; 2 seconds per call; 5000 rows and 5 MB per result; 100 000 characters of SQL; 999 parameters.
+- 50 MB (an administrator can raise it for one app; at 80 % the owner gets a message, a full database answers `quota_exceeded` and deleting still works); 2 seconds per call; 5000 rows and 5 MB per result; 100 000 characters of SQL; 999 parameters.
 
 ## KV [#kv]
 

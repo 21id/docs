@@ -1,0 +1,79 @@
+---
+title: "Terminal protocol"
+description: "What a screen and its camera send to 21ID: pairing, heartbeat, views, sign-in and images."
+---
+
+Base address: `https://app.21id.uz/api/terminal`. HTTPS and JSON, except camera frames and images. No cookies. Every request carries `User-Agent: 21ID-Terminal/<firmware> (<kind>)`, which is information only.
+
+| Header | When |
+| --- | --- |
+| `Authorization: Bearer <token>` | every call after pairing |
+| `X-Terminal-Beat: <beat>` | every call after pairing, except the heartbeat |
+| `X-Terminal-Session: <token>` | while somebody is signed in |
+
+## Pairing [#pairing]
+
+1. `POST /pair` `{"kind": "panel-480", "firmware": "1.0.0"}` answers `{"code": "K7QM-2F9D", "pairing": "<secret>", "expires_in": 600, "interval_s": 3}`. Show `code`.
+2. An administrator opens the terminal in 21ID and types the code.
+3. `POST /pair/poll` `{"pairing": "<secret>"}` answers `{"status": "pending"}`, then once `{"status": "paired", "token": "21term_…", "terminal": {"id", "name", "campus", "location"}}`. Store the token; it is shown once. `410 pairing_expired`: start again.
+
+## Heartbeat [#heartbeat]
+
+`POST /heartbeat` `{"beat": "<last beat, empty after a restart>", "firmware": "1.0.0"}` answers `{"beat": "<new>", "interval_s": 30, "server_time": 1800000000, "offset_s": 18000, "expires_in": 42}` (`expires_in` is null when nobody is signed in; `offset_s` is the UTC offset of the terminal's campus in seconds, for the clock, or null if unknown). Keep the beat in memory only. Two devices with one token soon present a wrong beat: 21ID then blocks the terminal (`401 terminal_cloned`) until it is paired again. A heartbeat never keeps a session alive.
+
+`409 stale_beat` on another call: send a heartbeat and repeat.
+
+## Views [#view]
+
+One call drives the whole screen:
+
+```json
+POST /view
+{ "state": "<from the last answer>", "event": "<verb of the tapped action>", "values": { }, "lang": "en" }
+```
+
+All fields are optional. The first call sends none and gets the home view.
+
+```json
+{
+  "state": "f3a1…",
+  "view": { "type": "AdaptiveCard", "version": "1.5", "body": [] },
+  "title": "Rooms",
+  "refresh_s": 30,
+  "toast": null,
+  "session": { "token": "…", "nickname": "alice", "expires_in": 60, "warn_s": 15 },
+  "camera": { "prompt": "left" }
+}
+```
+
+- `view`: draw it, see [View format](/en/screen/view-format).
+- A tapped action: send `state`, `event` (`verb`, or `submit`) and `values` (its `data` merged with the inputs).
+- `refresh_s`: after this many seconds send `state` without `event`. A refresh does not count as a touch.
+- The home button of the screen sends `event: "21id.home"`; the sign-out button sends `event: "21id.signout"`.
+- `session`: null when signed out. `token` is present only in the answer that starts the session; keep it in memory and send it as `X-Terminal-Session`. Drop it when `session` is null.
+- `camera`: present while a face sign-in is running; send frames and show `prompt` (`straight`, `left`, `right`, `up`, `down`, `closer`) in words.
+- `lang`: `en`, `ru`, `uz`, `uz_new` or `tg`, for a signed-out screen.
+
+## Sessions [#session]
+
+A session ends 60 seconds after the last touch and never lasts more than 15 minutes; 21ID enforces both, whatever the screen does. An event counts as a touch. Report other touches (scrolling, the “Stay” button) with `POST /session/touch`, at most once in 5 seconds: it answers `{"expires_in": 60}` or `401 session_ended`. Show a warning when `warn_s` or less remain, with “Stay” and “Sign out now”. Sign out with `DELETE /session` (`204`) and then `POST /view` without state.
+
+## Camera frames [#frame]
+
+A camera asks first: `GET /frame` (no body), at most every 2 seconds while idle, and sends pictures only while the answer is `more`. A picture sent at any other time is not read.
+
+`POST /frame` with `Content-Type: image/jpeg`, one frame, at most 96 KiB and 640 px wide. Use the terminal token and beat, or the token of a camera added to the terminal in the admin page (a camera sends no beat). It answers `{"status": "idle"}` when no face sign-in is running, `{"status": "more", "prompt": "left"}`, `{"status": "done"}` or `{"status": "failed"}`. Send a frame at most every 300 ms. The screen learns the result from its next refresh. Frames are held for two minutes at most and are never stored.
+
+## Images [#images]
+
+The `url` of an `Image` in a view is `/api/terminal/images/<id>`. `GET` it with the terminal headers and `?w=<pixels>&format=png` or `format=rgb565` (little-endian, headers `X-Width` and `X-Height`). `w` is at most 480. QR codes arrive the same way; draw them without smoothing.
+
+## Errors [#errors]
+
+| Status and `code` | Meaning |
+| --- | --- |
+| `401 terminal_revoked` | Forget the token and show pairing |
+| `401 terminal_cloned` | Blocked; ask an administrator to pair it again |
+| `401 session_ended` | Nobody is signed in any more |
+| `409 stale_beat` | Send a heartbeat, then repeat |
+| `429 rate_limited` | Wait `Retry-After` seconds |

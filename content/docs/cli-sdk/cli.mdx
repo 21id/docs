@@ -99,6 +99,7 @@ The screen, colors, check marks and progress line appear only for a person at a 
 | `21id rollback [version]` | Serve an earlier version |
 | `21id logs [--follow]` | Server logs |
 | `21id api-logs` | 21ID and School 21 calls the app made |
+| `21id files ls\|put\|get\|rm\|usage` | List, upload, download and remove the app's files; see [Files](/en/mini-apps/files) |
 | `21id secrets list` | Names of the server secrets |
 | `21id secrets set <NAME> [value]` | Save a secret. Without a value it is read from standard input, which keeps it out of shell history. |
 | `21id secrets rm <NAME>` | Remove a secret |
@@ -125,7 +126,7 @@ Exit codes: `0` done, `1` failed, `2` wrong usage. The interactive screen exits 
 
 ## Signing in [#sign-in]
 
-`login` uses the device flow of the public client `21id-cli` with scopes `openid profile offline_access apps:manage`. The page shows where the request came from: **never approve a code somebody else sent you**. The screen lists **Manage your apps** as needed for this sign-in; to refuse it, press **Cancel**. **Allow ongoing access** is optional and unticked: without it you are asked to sign in again as soon as the token expires. `deploy`, `rollback` and secret changes need a sign-in from the last 30 minutes; otherwise the CLI asks you to sign in again.
+`login` uses the device flow of the public client `21id-cli` with scopes `openid profile offline_access apps:manage`. The page shows where the request came from: **never approve a code somebody else sent you**. The screen lists **Manage your apps** as needed for this sign-in; to refuse it, press **Cancel**. Ongoing access comes with a device sign-in, so you stay signed in. `deploy` and `rollback` need a sign-in from the last 30 days; reading or changing secrets also takes one tap in Telegram.
 
 ## Sign out [#logout]
 
@@ -133,7 +134,7 @@ Exit codes: `0` done, `1` failed, `2` wrong usage. The interactive screen exits 
 Not released yet: the build from `main` revokes only the refresh token, so without ongoing access the access token keeps working until it expires, and `--json` prints no `revoked` or `validUntil`.
 </Callout>
 
-`21id logout` revokes the access token, and the refresh token if you allowed ongoing access, then removes `token.json`. If 21ID cannot be reached, the file is still removed and the CLI says how long a copy of the token could keep working: until the access token expires (at most 1 hour), or up to 30 days with ongoing access. To end it at once, use **End all sessions** in the security settings of 21ID. The exit code stays `0`; with `--json`, scripts read `revoked` (and `validUntil` without ongoing access).
+`21id logout` revokes the access token and the refresh token, then removes `token.json`. If 21ID cannot be reached, the file is still removed and the CLI says how long a copy of the token could keep working: until the access token expires (at most 1 hour), or up to 30 days with ongoing access. To end it at once, use **End all sessions** in the security settings of 21ID. The exit code stays `0`; with `--json`, scripts read `revoked` (and `validUntil` without ongoing access).
 
 ## Configuration [#configuration]
 
@@ -213,3 +214,13 @@ Your projects stay. To remove the settings too: `rm -rf ~/.config/21id`.
 | `no longer matches 21id.lock.json` | If you expected the change, run with `--update-lock` and review the difference |
 | `dev` cannot start on its port | Choose another with `--port` |
 | The terminal looks broken | Run `reset` |
+
+## Install [#install]
+
+After the first release (not available yet):
+
+```bash
+npx 21id --help
+npm i -g 21id
+brew install 21id/tap/21id
+```

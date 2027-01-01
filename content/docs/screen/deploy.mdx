@@ -1,0 +1,21 @@
+---
+title: "Deploy and approve"
+description: "Releases, review, assignment and rollback."
+---
+
+```bash
+21id deploy                       # the server code
+21id device deploy --note "Rooms of floor 2"
+21id device versions              # status, reason of a rejection, where it runs
+21id device rollback 1
+```
+
+A CLI sign-in of the last 30 days is needed.
+
+A **device release** is the `device` block: entry, kinds, public, configuration schema. It is `pending` until an administrator approves or rejects it in the review queue or on the app page. A new submission replaces a waiting one. Your server code follows `21id deploy`, like a mini-app; 21ID checks every view at run time.
+
+## Assignment [#assign]
+
+An administrator (Settings, Screens) assigns an approved release with a configuration to one screen, or to a campus or a location. A screen's own assignment wins over its location's, which wins over its campus's. The configuration is checked against your schema.
+
+Rollback moves every screen on a newer release back to an earlier approved one; it is refused if a configuration no longer fits.

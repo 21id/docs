@@ -1,0 +1,20 @@
+---
+title: "Set up a terminal"
+description: "Pairing, cameras, revoking and the move from the shared token."
+---
+
+1. Settings, Screens, **Add a screen**: name, campus, location, kind.
+2. Start the panel (or open `/terminal` in a kiosk browser). It shows an 8-character code for 10 minutes.
+3. Open the screen in the list, type the code, **Pair**. The screen receives its own token.
+4. For a separate camera press **Add a camera** and put the token into the camera. It can only send frames.
+5. Assign apps.
+
+**Revoke** ends the token, the cameras and any session at once. A screen marked *Blocked: token used twice* must be paired again; find out where the copy came from.
+
+## Moving from the shared token [#migration]
+
+The old booking backend used one `TERMINAL_API_TOKEN` for all screens. Transition:
+
+1. Deploy auth-api with `TERMINAL_SHARED_TOKEN=true` next to `TERMINAL_API_TOKEN`; the old booking backend keeps working. Without that setting the shared token is refused (off by default). Give the auth-api database user `find` on `terminals`: it accepts each terminal's own token.
+2. Pair every screen as above and update its firmware.
+3. When none uses the old path, remove both settings from auth-api and the token from the booking backend.

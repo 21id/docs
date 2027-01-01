@@ -33,3 +33,9 @@ Add `data-variant="2"` to put the logo on the right. With a CSP, allow `https://
 This example imitates the flow: nothing leaves your browser.
 
 <Example preset="signin" />
+
+## Staying signed in [#lasting]
+
+A browser where you signed in with bot approval, bot code, passkey or email code is trusted for 30 days, renewed by use; a face or a screen QR never gives trust. Sign-out, End all sessions, a lock, deletion or a change of sign-in factor ends it. Most actions need a confirmation from the last 24 hours on a trusted browser (5 minutes elsewhere). Account deletion, messages or cards to everyone, data export, key and secret creation, special permissions and ending another session always need one from the last 5 minutes. **End all sessions** is the exception: it never asks, so a lost device can be shut out at once. Confirm with a tap in Telegram (number match), a bot code or a passkey; email code only without Telegram.
+
+The CLI stays signed in for 30 days on that computer, deploys included. Secrets and key rotation take one tap in Telegram. The Security page lists CLI sign-ins by computer name and ends them.

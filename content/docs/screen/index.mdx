@@ -1,0 +1,20 @@
+---
+title: "21ID Screen"
+description: "Wall screens that run your app: home, sign-in and device apps."
+---
+
+A 21ID Screen is a touch panel (480 by 480) or a browser at `/terminal`. It has no web browser of its own kind: 21ID sends it [views in JSON](/en/screen/view-format). The home shows the apps assigned to it, sign-in by QR or face, and registration.
+
+A **device app** is part of a hosted mini-app: one server, a second interface. It has its own review: approving the mini-app does not approve the device app, and the other way round.
+
+- [Build a device app](/en/screen/build)
+- [Deploy and approve](/en/screen/deploy)
+- [Device identity](/en/screen/identity)
+- [Set up a terminal](/en/screen/setup)
+
+## Signing in at a screen [#signin]
+
+- **QR**: the screen shows a code, you approve on your phone. To register, scan the same code: register on the phone (Face ID included), then approve, and the screen signs you in.
+- **Face**: on screens with a camera.
+
+A session ends 60 seconds after the last touch (a warning appears 15 seconds before), after 15 minutes at most, or with the sign-out button. 21ID enforces this itself. On a screen there are only apps, your profile and your card: no security settings, no administration, no deletion.

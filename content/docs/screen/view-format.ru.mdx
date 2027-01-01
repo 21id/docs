@@ -1,0 +1,107 @@
+---
+title: "Формат представлений"
+description: "JSON, которым отвечает приложение: часть Adaptive Cards 1.5 и блок темы 21id."
+---
+
+На 21ID Screen нет браузера: он рисует представление из JSON. Формат — часть [Adaptive Cards 1.5](https://adaptivecards.io/explorer/) и небольшой блок `21id`. Схема — `web21/device_views.schema.json`; 21ID проверяет по ней каждое представление. Всё вне этой части отклоняется.
+
+```json
+{
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "21id": { "accent": "blue", "mode": "dark" },
+  "body": [
+    { "type": "TextBlock", "text": "Meeting rooms", "size": "large", "weight": "bolder", "wrap": true }
+  ],
+  "actions": [{ "type": "Action.Execute", "title": "Book", "verb": "book", "style": "positive" }]
+}
+```
+
+## Элементы [#elements]
+
+| Элемент | Свойства |
+| --- | --- |
+| `TextBlock` | `text` (500), `size`, `weight`, `color`, `isSubtle`, `horizontalAlignment`, `wrap`, `maxLines` |
+| `Image` | `url`, `size` (`auto`, `small`, `medium`, `large`, `stretch`), `style` (`default`, `person`), `horizontalAlignment`, `altText` |
+| `Container` | `items`, `style`, `selectAction` |
+| `ColumnSet` | 1 to 4 `columns`, `style`, `selectAction` |
+| `Column` | `items`, `width` (`auto`, `stretch`, weight 1 to 12), `verticalContentAlignment`, `style`, `selectAction` |
+| `FactSet` | 1 to 8 `facts` of `title` and `value` |
+| `ActionSet` | `actions` |
+| `Input.ChoiceSet` | `id`, `choices`, `value`, `label`, `style` (`compact`, `expanded`), `isMultiSelect` |
+| `Input.Number` | `id`, `min`, `max`, `value`, `label` (drawn as a stepper) |
+| `Input.Toggle` | `id`, `title`, `value` (`"true"`, `"false"`), `label` |
+
+Каждый элемент принимает также `spacing` и `separator`. Карточка — `body`, `actions`, `verticalContentAlignment` и `21id`. Текстовых полей и экранной клавиатуры нет: предлагайте варианты.
+
+Стили контейнеров: `default`, `emphasis` (приподнятая карточка), `accent`, `good`, `warning`, `attention`.
+
+## Действия [#actions]
+
+- `Action.Execute`: `verb`, `title`, `data`, `style` (`default`, `positive`, `destructive`). Приложение получает `event` = `verb`.
+- `Action.Submit`: приложение получает `event` = `submit`.
+
+`values` — это `data` вместе с полями ввода; `"associatedInputs": "none"` отправляет только `data`. Несколько выбранных вариантов приходят строкой через запятую. В `data` до 8 строк, чисел или логических значений. Глаголы с `21id.` принадлежат 21ID и от приложений отклоняются.
+
+## Картинки [#images]
+
+`url` — путь в вашем приложении (`/img/plan.png`, из `public` или `/api/*`) или URI `data:image/png;base64,` / `data:image/jpeg;base64,`. Другие адреса отклоняются. 21ID сам загружает, проверяет, преобразует и уменьшает картинку (до 2 МБ).
+
+## Ограничения [#limits]
+
+32 КБ на весь ответ, 80 элементов, 5 уровней вложенности, 6 действий в списке, 20 вариантов, 5 секунд на ответ.
+
+## Тема и размеры [#theme]
+
+Экран — 480×480 пикселей. Верхние 48 занимает сам экран: заголовок, часы, сеть, домой и выход. Представлению достаётся 480×432 с отступом 16, прокрутка вертикальная.
+
+| `size` | small | default | medium | large | extraLarge |
+| --- | --- | --- | --- | --- | --- |
+| pixels | 16 | 20 | 24 | 32 | 48 |
+
+| `spacing` | none | small | default | medium | large |
+| --- | --- | --- | --- | --- | --- |
+| pixels | 0 | 4 | 12 | 20 | 28 |
+
+Кнопки не ниже 56 пикселей; действия стоят в ряд, если помещаются. У контейнера со стилем отступ и скругление 12. Размеры картинок: 48, 96, 192, stretch — на всю ширину. Шрифт Manrope.
+
+| Color | dark | light |
+| --- | --- | --- |
+| background | `#161616` | `#f5f6f5` |
+| emphasis surface | `#252727` | `#eceeed` |
+| text / subtle | `#f5f6f5` / `#adafae` | `#171a19` / `#565d5a` |
+| line | `#343736` | `#d6dad8` |
+| good | `#5ee08c` on `#112d21` | `#106b37` on `#e2f5e9` |
+| warning | `#ffd397` on `#362a16` | `#7a4a00` on `#fdf1da` |
+| attention | `#ff9cac` on `#3a1820` | `#8f1f33` on `#fdecef` |
+
+| `accent` | button and accent color (dark / light) |
+| --- | --- |
+| `blue` (default) | `#0c8ce9` / `#0a6fbd` |
+| `green` | `#5ee08c` / `#106b37` |
+| `orange` | `#ffb25c` / `#9a4d00` |
+| `red` | `#ff9cac` / `#8f1f33` |
+| `neutral` | `#f5f6f5` / `#171a19` |
+
+Текст на акцентной кнопке: `#071523` в тёмной теме и белый в светлой. По умолчанию `mode` — `dark`.
+
+## Пять примеров [#examples]
+
+Файлы в `web21/device_view_examples/`: плитки (`tiles.json`), список комнат (`rooms.json`), день комнаты (`room.json`), форма брони (`book.json`) и успех (`booked.json`). Строка комнаты:
+
+```json
+{
+  "type": "Container",
+  "style": "emphasis",
+  "selectAction": { "type": "Action.Execute", "verb": "room", "data": { "room": "Khiva" } },
+  "items": [
+    {
+      "type": "ColumnSet",
+      "columns": [
+        { "type": "Column", "width": "stretch", "items": [{ "type": "TextBlock", "text": "Khiva", "size": "medium", "weight": "bolder" }] },
+        { "type": "Column", "width": "auto", "items": [{ "type": "TextBlock", "text": "Free", "color": "good" }] }
+      ]
+    }
+  ]
+}
+```

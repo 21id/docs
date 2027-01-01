@@ -1,0 +1,23 @@
+---
+title: "Doors"
+description: "Safety first, then who may open."
+---
+
+**The lock circuit must release by itself when power is lost and on a fire alarm.** Software is never the way out of a room. Check this before connecting anything.
+
+- A door opens for the person who booked and people they added, during the booking, by QR or face; and for an administrator.
+- An `open` command is single use, signed, expires after 10 seconds, is acknowledged and logged.
+- Loss of connection never leaves a door unlocked by software.
+- A face at a door is checked by 21ID, not by the app. The app learns who it was only after the consent for rooms was checked.
+- Before signing in, a door screen shows the room, the time and the names of who booked.
+
+## Faces at a door [#face]
+
+The device release declares `"doors": true` (the reviewer sees it) and is assigned to the screen at the door. Add a camera to that screen (it may stay unpaired) and give the camera its `21cam_` token. It sends one JPEG per call to `POST /api/terminal/door` and gets `idle`, `more` with a `prompt`, `done` or `failed`.
+
+21ID calls your device entry (check it with `device(req)`):
+
+1. `event: "21id.door.who"`, `values.camera`: answer `{"people": [{"sub"} or {"nickname"}]}`, at most 200; `[]` when nobody may open now.
+2. `event: "21id.door.face"` with `user: {"sub", "nickname", "global_admin"?}`: queue the opening and answer `{"ok": true}` or `false`.
+
+Only somebody you named, or a 21ID global administrator, who allowed recognition in rooms reaches step 2. No picture is sent to the app or stored.
