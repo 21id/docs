@@ -11,7 +11,7 @@ description: "What each error means."
 | `invalid_session` | The session ended. `connect().fetch` signs in again. |
 | `insufficient_scope` | Add the permission in the portal (and in `21id.json` for `21id dev`). On direct visits pass it to `connect({ scope })`. |
 | `school21_limited`, `rate_limited` | Wait `retry_after` seconds and cache. |
-| `428` on deploy, rollback or secrets | Your sign-in is older than 30 minutes: `21id login`. |
+| `428` on deploy, rollback or secrets | Your sign-in is older than 30 days: `21id login`. For secrets, approve the request in Telegram. |
 | `sandbox` | Messages work after the app is listed. |
 | `recipient_refused` | The recipient turned app messages off. Do not retry. |
 | `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | A terminal cannot recognise this student: [sign in with QR](/en/sign-in/qr-device#terminals). |

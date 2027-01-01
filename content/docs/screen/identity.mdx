@@ -1,0 +1,16 @@
+---
+title: "Device identity"
+description: "Why a user agent is not proof, and what is."
+---
+
+Screens send `User-Agent: 21ID-Terminal/<firmware> (<kind>)`. Anybody can send that header: a browser, a script, another app. **Never decide anything by it.**
+
+21ID signs every call of your device entry: the header `X-21ID-Device` is an Ed25519 token for your app only, valid 60 seconds and bound to the request body. Use the SDK:
+
+```ts
+const screen = await device(request); // { id, kind, name, campus, location, config } or null
+```
+
+`session(request).device` carries the same for a signed-in student. A forged, copied or replayed header gives null. Your `/api/*` is public, so refuse requests without it. Keys: `https://app.21id.uz/.well-known/21id-launch-keys.json`. The token type is `21id-device+jwt`; launch data is never accepted as a device and the other way round.
+
+Each terminal has its own token. Two devices with one token give themselves away at the next heartbeat and the terminal is blocked.

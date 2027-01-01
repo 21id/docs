@@ -11,7 +11,7 @@ description: "Что означает каждая ошибка."
 | `invalid_session` | Сессия закончилась. `connect().fetch` войдёт снова. |
 | `insufficient_scope` | Добавьте разрешение в портале (и в `21id.json` для `21id dev`). При прямых визитах передайте в `connect({ scope })`. |
 | `school21_limited`, `rate_limited` | Подождите `retry_after` секунд и кэшируйте. |
-| `428` при деплое, откате, секретах | Вход старше 30 минут: `21id login`. |
+| `428` при деплое, откате, секретах | Вход старше 30 дней: `21id login`. Для секретов подтвердите запрос в Telegram. |
 | `sandbox` | Сообщения работают после публикации в каталоге. |
 | `recipient_refused` | Получатель отключил сообщения от приложений. Не повторяйте. |
 | `face_recognition_refused`, `face_not_enrolled`, `student_blocked` | Терминал не может узнать этого студента: [войдите по QR](/ru/sign-in/qr-device#terminals). |

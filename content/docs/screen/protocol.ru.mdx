@@ -1,0 +1,79 @@
+---
+title: "Протокол терминала"
+description: "Что экран и камера отправляют в 21ID."
+---
+
+Базовый адрес: `https://app.21id.uz/api/terminal`. HTTPS и JSON, кроме кадров и картинок. Без cookie. Каждый запрос несёт `User-Agent: 21ID-Terminal/<firmware> (<kind>)` — только для сведения.
+
+| Заголовок | Когда |
+| --- | --- |
+| `Authorization: Bearer <token>` | все вызовы после сопряжения |
+| `X-Terminal-Beat: <beat>` | все вызовы после сопряжения, кроме heartbeat |
+| `X-Terminal-Session: <token>` | пока кто-то вошёл |
+
+## Сопряжение [#pairing]
+
+1. `POST /pair` `{"kind": "panel-480", "firmware": "1.0.0"}` answers `{"code": "K7QM-2F9D", "pairing": "<secret>", "expires_in": 600, "interval_s": 3}`. Покажите `code`.
+2. Администратор открывает терминал в 21ID и вводит код.
+3. `POST /pair/poll` `{"pairing": "<secret>"}` answers `{"status": "pending"}`, then once `{"status": "paired", "token": "21term_…", "terminal": {"id", "name", "campus", "location"}}`. Сохраните токен: он выдаётся один раз. `410 pairing_expired` — начните заново.
+
+## Heartbeat [#heartbeat]
+
+`POST /heartbeat` `{"beat": "<last beat, empty after a restart>", "firmware": "1.0.0"}` answers `{"beat": "<new>", "interval_s": 30, "server_time": 1800000000, "offset_s": 18000, "expires_in": 42}` (`expires_in` равен null, если никто не вошёл; `offset_s` — смещение кампуса терминала от UTC в секундах для часов, или null, если неизвестно). Храните beat только в памяти. Два устройства с одним токеном вскоре пришлют неверный beat, и 21ID заблокирует терминал (`401 terminal_cloned`) до нового сопряжения. Heartbeat не продлевает сеанс.
+
+`409 stale_beat`: отправьте heartbeat и повторите.
+
+## Представления [#view]
+
+Весь экран работает через один вызов:
+
+```json
+POST /view
+{ "state": "<from the last answer>", "event": "<verb of the tapped action>", "values": { }, "lang": "en" }
+```
+
+Все поля необязательны; первый вызов без них получает главный экран.
+
+```json
+{
+  "state": "f3a1…",
+  "view": { "type": "AdaptiveCard", "version": "1.5", "body": [] },
+  "title": "Rooms",
+  "refresh_s": 30,
+  "toast": null,
+  "session": { "token": "…", "nickname": "alice", "expires_in": 60, "warn_s": 15 },
+  "camera": { "prompt": "left" }
+}
+```
+
+- `view`: нарисуйте, см. [View format](/ru/screen/view-format).
+- Нажатие: отправьте `state`, `event` и `values`.
+- `refresh_s`: через столько секунд отправьте `state` без `event`. Это не касание.
+- Кнопка «домой» отправляет `21id.home`, кнопка выхода — `21id.signout`.
+- `session`: null без входа. `token` приходит только в ответе, начинающем сеанс; держите его в памяти и отправляйте в `X-Terminal-Session`.
+- `camera`: идёт вход по лицу; отправляйте кадры и показывайте `prompt` (`straight`, `left`, `right`, `up`, `down`, `closer`) словами.
+- `lang`: `en`, `ru`, `uz`, `uz_new` or `tg`, для экрана без входа.
+
+## Сеансы [#session]
+
+Сеанс заканчивается через 60 секунд после касания и длится не больше 15 минут; это обеспечивает 21ID. Событие считается касанием. О прочих сообщайте `POST /session/touch` не чаще раза в 5 секунд; ответ `{"expires_in": 60}` или `401 session_ended`. Когда остаётся `warn_s`, покажите предупреждение с «Остаться» и «Выйти». Выход: `DELETE /session` (`204`) затем `POST /view` без state.
+
+## Кадры камеры [#frame]
+
+Сначала камера спрашивает: `GET /frame` (без тела), в простое не чаще раза в 2 секунды, и шлёт снимки, только пока в ответе `more`. Снимок, присланный в другое время, не читается.
+
+`POST /frame` с `Content-Type: image/jpeg`, один кадр, до 96 КиБ и 640 px. С токеном и beat терминала или токеном камеры (камера beat не шлёт). Ответ `{"status": "idle"}` когда входа по лицу нет, `{"status": "more", "prompt": "left"}`, `{"status": "done"}` or `{"status": "failed"}`. Не чаще кадра в 300 мс. Экран узнаёт результат при обновлении. Кадры держатся не дольше двух минут и не сохраняются.
+
+## Картинки [#images]
+
+The `url` of an `Image` in a view is `/api/terminal/images/<id>`. `GET` it with the terminal headers and `?w=<pixels>&format=png` or `format=rgb565` (little-endian, headers `X-Width` and `X-Height`). `w` не больше 480. QR приходят так же; рисуйте без сглаживания.
+
+## Ошибки [#errors]
+
+| Статус и `code` | Значение |
+| --- | --- |
+| `401 terminal_revoked` | Забыть токен и показать сопряжение |
+| `401 terminal_cloned` | Заблокирован; нужно новое сопряжение |
+| `401 session_ended` | Сеанс окончен |
+| `409 stale_beat` | Отправить heartbeat и повторить |
+| `429 rate_limited` | Подождать `Retry-After` секунд |

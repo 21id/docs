@@ -1,0 +1,12 @@
+---
+title: "Room booking"
+description: "The booking mini-app and its screen."
+---
+
+`booking` is a hosted app: a mini-app and a device app from one server.
+
+**Students**: rooms by campus, floor plan, schedule with names, book, add people, check in, cancel, report. **Screens** show only the rooms of their configuration; viewing and booking take a few touches.
+
+**Administrators** (listed in the app's `ADMIN_SUBS` secret, or 21ID global administrators) manage, per campus, buildings, floors, rooms, opening hours, limits, people with permanent access and devices.
+
+Door controllers pair with a code, keep their own token and poll over HTTPS. See [Doors](/en/screen/doors).

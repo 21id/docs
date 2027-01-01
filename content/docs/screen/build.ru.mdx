@@ -1,0 +1,78 @@
+---
+title: "Приложение для устройств"
+description: "Блок device в 21id.json, запрос и ответ, проверка."
+---
+
+## 21id.json [#config]
+
+```json
+{
+  "slug": "rooms",
+  "public": "public",
+  "server": "server.ts",
+  "device": {
+    "entry": "/api/device",
+    "kinds": ["panel-480", "browser"],
+    "public": true,
+    "config": {
+      "type": "object",
+      "required": ["rooms"],
+      "additionalProperties": false,
+      "properties": { "rooms": { "type": "array", "items": { "type": "string" } } }
+    }
+  }
+}
+```
+
+- `entry`: путь вашего сервера под `/api/`.
+- `kinds`: `panel-480`, `browser`.
+- `public`: открывается без входа (`user` тогда null).
+- `config`: JSON Schema настроек, которые администратор задаёт для каждого экрана. Поддерживаются: `type`, `title`, `description`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `const`, `default`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems`, `maxItems`.
+
+## Запрос и ответ [#protocol]
+
+21ID отправляет `POST <entry>` с `{"view": "home", "event"?, "values"?, "device", "user", "locale"}`. Ответьте `{"view", "title"?, "refresh_s"?, "toast"?, "navigate"?}` за 5 секунд и не больше 32 КБ. `refresh_s` — от 5 до 300. `navigate` — имя возвращаемого представления (например `room/3`), его 21ID запросит при обновлении. Без `view` 21ID запросит его сразу. `"home"` возвращает на главный экран. Публичное приложение, которому нужно знать, кто перед экраном (нажали «Забронировать»), отвечает `{"navigate": "signin"}` без представления: 21ID предложит войти и затем снова запросит то же представление. Не отправляйте это, когда `user` уже есть.
+
+## Пример [#example]
+
+```ts
+import { db, device, session } from "@21id/app/server";
+
+const card = (body: object[], actions?: object[]) => ({ type: "AdaptiveCard", version: "1.5", body, actions });
+const text = (value: string, more = {}) => ({ type: "TextBlock", text: value, wrap: true, ...more });
+
+export default {
+  async fetch(request: Request) {
+    if (new URL(request.url).pathname !== "/api/device") return new Response("Not found", { status: 404 });
+    const screen = await device(request); // null: not from a 21ID screen
+    if (!screen) return new Response("Forbidden", { status: 403 });
+    const { view, event, values } = await request.json();
+    const user = (await session(request))?.user ?? null;
+    const rooms = screen.config.rooms as string[];
+
+    if (event === "book" && user && rooms.includes(values.room)) {
+      // check and store the booking here
+      return Response.json({ view: card([text("Booked", { size: "large" })]), toast: values.room, navigate: "home" });
+    }
+    return Response.json({
+      title: "Rooms",
+      refresh_s: 30,
+      view: card(
+        rooms.map((room) => text(room, { size: "medium" })),
+        user ? [{ type: "Action.Execute", title: "Book", verb: "book", data: { room: rooms[0] } }] : undefined,
+      ),
+    });
+  },
+};
+```
+
+Когда студент вошёл, `session(request)` работает как в мини-приложении, но только на чтение: экран общий.
+
+## Проверка [#test]
+
+1. Тестируйте обработчик: представления должны соответствовать `device_views.schema.json`. `device()` принимает ваши ключи: `device(request, { keys, appId, issuer })`.
+2. Выложите код, отправьте выпуск, дождитесь одобрения и назначения на **браузерный** терминал и откройте `/terminal`. Он рисует то же, что панель.
+
+Неверный, медленный (дольше 5 с) или слишком большой ответ показывает понятную ошибку с кнопкой повтора.
+
+`"resume": true` вместе с `navigate: "signin"` повторяет нажатое действие один раз после входа (хранится 2 минуты), но никогда не открывает дверь. В шапке экрана всегда одобренное имя приложения, ваш `title` показывается под ним. Форма настройки спрашивает варианты: `view: "config"`, `event: "21id.config.options"`, ответ `{"options": {"<поле>": [{"value", "title"}]}}`.
