@@ -8,8 +8,19 @@ description: "Chat with a model from your app's server, in the OpenAI request fo
 ## What you get [#overview]
 
 - Base URL `https://app.21id.uz/api/v1/ai`: `POST /chat/completions` and `GET /models`, with the OpenAI request and response shape and SSE streaming.
-- The key is the app session of the signed-in student: `Authorization: Bearer <app session>`. Visitors cannot use it. Keep the session on your server.
+- Calls come from your app's server, for a [signed-in](/en/mini-apps/open) student. Visitors and staff accounts cannot use it.
 - Every approved app gets a small limit. Students see the permission `ai:use`: *this app uses AI, what you write there is sent to Anthropic*.
+
+## Server only [#server-only]
+
+The browser holds the student's session, so the session alone opens nothing: 403 `server_only`. Your server has to prove itself too.
+
+| Where your app runs | Proof | What you do |
+| --- | --- | --- |
+| 21ID hosting | The host adds it. The public URL refuses a hosted app. | Nothing: use `ai(me)` |
+| Your own server | Your live server API key in the header `X-21ID-App-Key`, next to the student's session | `ai(me, { appKey })`, or set `TWENTYONE_APP_KEY` |
+
+Never send the API key, or anything `ai(me)` returns, to the browser.
 
 ## JavaScript [#javascript]
 
@@ -20,7 +31,7 @@ import { ai, session } from "@21id/app/server";
 const me = await session(request);
 if (!me) return Response.json({ error: "unauthenticated" }, { status: 401 });
 
-const client = new OpenAI(ai(me)); // { baseURL, apiKey }
+const client = new OpenAI(ai(me)); // { baseURL, apiKey, defaultHeaders }
 const answer = await client.chat.completions.create({
   model: "21id-fast",
   messages: [
@@ -43,17 +54,34 @@ for await (const chunk of stream) send(chunk.choices[0]?.delta?.content ?? "");
 
 ## Python [#python]
 
+For an app on your own server. Pass the key with `default_headers`:
+
 ```python
+import os
 from openai import OpenAI
 
-# app_session: the app session of the signed-in student
-client = OpenAI(base_url="https://app.21id.uz/api/v1/ai", api_key=app_session)
+# app_session: the app session of the signed-in student, kept on your server
+client = OpenAI(
+    base_url="https://app.21id.uz/api/v1/ai",
+    api_key=app_session,
+    default_headers={"X-21ID-App-Key": os.environ["TWENTYONE_APP_KEY"]},
+)
 answer = client.chat.completions.create(
     model="21id-fast",
     messages=[{"role": "user", "content": "What is a segmentation fault?"}],
     max_tokens=500,
 )
 print(answer.choices[0].message.content)
+```
+
+The same in JavaScript without the SDK:
+
+```ts
+const client = new OpenAI({
+  baseURL: "https://app.21id.uz/api/v1/ai",
+  apiKey: appSession,
+  defaultHeaders: { "X-21ID-App-Key": process.env.TWENTYONE_APP_KEY! },
+});
 ```
 
 ## JSON answers [#json]
@@ -132,6 +160,7 @@ Defaults, which an administrator can change:
 
 - 5 USD a month for each app;
 - 20 requests a day for each student in an app;
+- 10 requests a minute for each student in an app, counted before the app's own limit of 120 a minute;
 - 50 USD a month for all apps together.
 
 Before a call 21ID reserves its highest possible cost and settles by real usage afterwards, also when the connection drops or the call fails. Set `max_tokens` to keep the reservation small.
@@ -141,9 +170,19 @@ Before a call 21ID reserves its highest possible cost and settles by real usage 
 | Status | Code | What to do |
 | --- | --- | --- |
 | 400 | `unsupported_parameter` | Remove the named parameter, or use `21id-fast` for forced tools |
+| 400 | `invalid_request` | The body is not JSON, or the messages, tools or schema are wrong |
+| 400 | `invalid_version` | Send a `21ID-Version` date the platform knows, or none |
 | 401 | `unauthenticated` | Ask the student to [sign in](/en/mini-apps/open) |
 | 401 | `invalid_session` | The session ended: sign in again |
+| 403 | `server_only` | Call from your server; on your own server send `X-21ID-App-Key` |
+| 403 | `not_a_student` | Staff accounts cannot use AI |
+| 403 | `insufficient_scope` | The app or the student did not allow `ai:use` |
 | 403 | `model_not_allowed` | Use a model your app is allowed |
+| 403 | `sandbox` | AI works after the app is approved |
+| 403 | `ai_disabled` | An administrator turned AI off for this app |
+| 403 | `app_inactive` | The app is suspended or rejected |
+| 413 | `request_too_large` | Send less text, or fewer or smaller images |
+| 429 | `rate_limited` | Too many requests a minute or at once: wait as `Retry-After` says |
 | 429 | `student_limit`, `app_budget`, `ai_budget` | Wait as `Retry-After` says and tell the student |
 | 503 | `ai_unavailable` | AI is off or the provider failed: try later |
 

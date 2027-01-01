@@ -21,7 +21,7 @@ description: "Как 21ID открывает приложение и каким�
 
 Приложение, которым можно пользоваться до входа, вместо `connect()` вызывает [`open()`](/ru/mini-apps/open).
 
-**Скоро:** для такого приложения в сообщении `21id:launch` будет `protocol: 2` и не будет `data`; страница спрашивает сообщением `21id:sign-in` `{ id, resume, reason? }`, а 21ID отвечает `21id:signed-in` `{ id, data }` или `21id:sign-in-declined` `{ id, code: "declined" | "consent_needed" }`.
+Для такого приложения в сообщении `21id:launch` приходит `protocol: 2` без `data`; страница спрашивает сообщением `21id:sign-in` `{ id, resume, reason? }`, а 21ID отвечает `21id:signed-in` `{ id, data }` или `21id:sign-in-declined` `{ id, code: "declined" | "consent_needed" }`.
 
 ## Окно [#window]
 

@@ -8,8 +8,19 @@ description: "Диалог с моделью с сервера вашего пр
 ## Что вы получаете [#overview]
 
 - Базовый адрес `https://app.21id.uz/api/v1/ai`: `POST /chat/completions` и `GET /models`, формат запросов и ответов OpenAI и потоковая передача SSE.
-- Ключ — сессия приложения вошедшего студента: `Authorization: Bearer <сессия приложения>`. Посетителям API недоступен. Держите сессию на сервере.
+- Вызовы идут с сервера приложения за [вошедшего](/ru/mini-apps/open) студента. Посетителям и служебным аккаунтам API недоступен.
 - Каждое одобренное приложение получает небольшой лимит. Студенты видят разрешение `ai:use`: *это приложение использует ИИ, всё, что вы там пишете, отправляется в Anthropic*.
+
+## Только с сервера [#server-only]
+
+Сессия студента есть в браузере, поэтому одной сессии мало: 403 `server_only`. Ваш сервер должен подтвердить себя.
+
+| Где работает приложение | Подтверждение | Что делать |
+| --- | --- | --- |
+| Хостинг 21ID | Его добавляет хост. Публичный адрес отклоняет размещённое у нас приложение. | Ничего: используйте `ai(me)` |
+| Ваш сервер | Действующий серверный API-ключ приложения в заголовке `X-21ID-App-Key` вместе с сессией студента | `ai(me, { appKey })` или переменная `TWENTYONE_APP_KEY` |
+
+Никогда не отдавайте браузеру ни API-ключ, ни то, что возвращает `ai(me)`.
 
 ## JavaScript [#javascript]
 
@@ -20,7 +31,7 @@ import { ai, session } from "@21id/app/server";
 const me = await session(request);
 if (!me) return Response.json({ error: "unauthenticated" }, { status: 401 });
 
-const client = new OpenAI(ai(me)); // { baseURL, apiKey }
+const client = new OpenAI(ai(me)); // { baseURL, apiKey, defaultHeaders }
 const answer = await client.chat.completions.create({
   model: "21id-fast",
   messages: [
@@ -43,17 +54,34 @@ for await (const chunk of stream) send(chunk.choices[0]?.delta?.content ?? "");
 
 ## Python [#python]
 
+Для приложения на вашем сервере. Ключ передаётся через `default_headers`:
+
 ```python
+import os
 from openai import OpenAI
 
-# app_session: сессия приложения вошедшего студента
-client = OpenAI(base_url="https://app.21id.uz/api/v1/ai", api_key=app_session)
+# app_session: сессия приложения вошедшего студента, хранится на вашем сервере
+client = OpenAI(
+    base_url="https://app.21id.uz/api/v1/ai",
+    api_key=app_session,
+    default_headers={"X-21ID-App-Key": os.environ["TWENTYONE_APP_KEY"]},
+)
 answer = client.chat.completions.create(
     model="21id-fast",
     messages=[{"role": "user", "content": "Что такое segmentation fault?"}],
     max_tokens=500,
 )
 print(answer.choices[0].message.content)
+```
+
+То же на JavaScript без SDK:
+
+```ts
+const client = new OpenAI({
+  baseURL: "https://app.21id.uz/api/v1/ai",
+  apiKey: appSession,
+  defaultHeaders: { "X-21ID-App-Key": process.env.TWENTYONE_APP_KEY! },
+});
 ```
 
 ## Ответы в JSON [#json]
@@ -132,6 +160,7 @@ const content = [
 
 - 5 USD в месяц на приложение;
 - 20 запросов в день на студента в приложении;
+- 10 запросов в минуту на студента в приложении; они считаются раньше общего лимита приложения (120 в минуту);
 - 50 USD в месяц на все приложения вместе.
 
 Перед вызовом 21ID резервирует наибольшую возможную стоимость, а после списывает по факту, в том числе при обрыве соединения и ошибке. Задавайте `max_tokens`, чтобы резерв был меньше.
@@ -141,9 +170,19 @@ const content = [
 | Статус | Код | Что делать |
 | --- | --- | --- |
 | 400 | `unsupported_parameter` | Уберите названный параметр или используйте `21id-fast` для принудительного вызова инструментов |
+| 400 | `invalid_request` | Тело не является JSON, либо неверны сообщения, инструменты или схема |
+| 400 | `invalid_version` | Передайте в `21ID-Version` дату, известную платформе, или не передавайте заголовок |
 | 401 | `unauthenticated` | Попросите студента [войти](/ru/mini-apps/open) |
 | 401 | `invalid_session` | Сессия закончилась: войдите снова |
+| 403 | `server_only` | Вызывайте с сервера; на своём сервере передавайте `X-21ID-App-Key` |
+| 403 | `not_a_student` | Служебным аккаунтам ИИ недоступен |
+| 403 | `insufficient_scope` | Приложение или студент не разрешили `ai:use` |
 | 403 | `model_not_allowed` | Используйте разрешённую приложению модель |
+| 403 | `sandbox` | ИИ работает после одобрения приложения |
+| 403 | `ai_disabled` | Администратор выключил ИИ для этого приложения |
+| 403 | `app_inactive` | Приложение приостановлено или отклонено |
+| 413 | `request_too_large` | Отправляйте меньше текста, меньше или более лёгкие изображения |
+| 429 | `rate_limited` | Слишком много запросов в минуту или одновременно: подождите, сколько говорит `Retry-After` |
 | 429 | `student_limit`, `app_budget`, `ai_budget` | Подождите, сколько говорит `Retry-After`, и сообщите студенту |
 | 503 | `ai_unavailable` | ИИ выключен или провайдер не ответил: повторите позже |
 

@@ -3,8 +3,6 @@ title: "Compatibility dates"
 description: "Keep old apps working while the platform changes."
 ---
 
-<Callout>**Coming soon.** Nothing on this page is enforced yet. Writing the field today is harmless: today's platform ignores it.</Callout>
-
 ## The promise [#promise]
 
 An app behaves according to its compatibility date. Old behaviour is never removed: changes only get new dates. An app without a date keeps today's behaviour, for ever.
@@ -20,7 +18,7 @@ An app behaves according to its compatibility date. Old behaviour is never remov
 }
 ```
 
-- `21id init` will write the newest date the platform knows. No date means `2026-12-31`.
+- `21id init` writes the newest date the platform knows. No date means `2026-12-31`.
 - `compatibility_flags` turns one change on or off regardless of the date.
 - The date and flags are stored with each release and never change afterwards. A rollback brings back the date of that release.
 - The CLI and the host refuse an unknown flag and a date later than the platform's newest.
@@ -30,8 +28,9 @@ An app behaves according to its compatibility date. Old behaviour is never remov
 | Since | Flag | Turn off with | What changes |
 | --- | --- | --- | --- |
 | 2027-01-01 | `optional_sign_in` | `sign_in_on_open` | 21ID opens the app without consent and without sign-in; consent appears only when the app calls [`signIn()`](/en/mini-apps/open) |
+| 2027-01-01 | `streaming_answers` | `buffered_answers` | A `text/event-stream` answer of your app's server is passed on as it is written, for up to 120 seconds. Before, it is read whole and ends at 10 seconds. One visitor address may hold 3 such streams of an app |
 
 ## HTTP API and releases [#api]
 
 - The HTTP API stays under `/api/v1`. The request header `21ID-Version: YYYY-MM-DD` picks later changes; the default is the app's date.
-- The host will keep the last 20 releases of an app instead of 5, within the same disk quota. `21id versions` lists each version with its date, compatibility date and who deployed it.
+- The host keeps the last 20 releases of an app instead of 5, within the same disk quota. `21id versions` lists each version with its date, compatibility date and who deployed it.
