@@ -1,0 +1,152 @@
+---
+title: "AI API"
+description: "Диалог с моделью с сервера вашего приложения в формате запросов OpenAI."
+---
+
+<Callout type="warn">**Скоро.** Вся страница описывает платформу, которой ещё нет, включая `ai()` в SDK.</Callout>
+
+## Что вы получаете [#overview]
+
+- Базовый адрес `https://app.21id.uz/api/v1/ai`: `POST /chat/completions` и `GET /models`, формат запросов и ответов OpenAI и потоковая передача SSE.
+- Ключ — сессия приложения вошедшего студента: `Authorization: Bearer <сессия приложения>`. Посетителям API недоступен. Держите сессию на сервере.
+- Каждое одобренное приложение получает небольшой лимит. Студенты видят разрешение `ai:use`: *это приложение использует ИИ, всё, что вы там пишете, отправляется в Anthropic*.
+
+## JavaScript [#javascript]
+
+```ts
+import OpenAI from "openai";
+import { ai, session } from "@21id/app/server";
+
+const me = await session(request);
+if (!me) return Response.json({ error: "unauthenticated" }, { status: 401 });
+
+const client = new OpenAI(ai(me)); // { baseURL, apiKey }
+const answer = await client.chat.completions.create({
+  model: "21id-fast",
+  messages: [
+    { role: "system", content: "Ты помогаешь с проектами на C. Коротко." },
+    { role: "user", content: question },
+  ],
+  max_tokens: 500,
+});
+return Response.json({ text: answer.choices[0].message.content });
+```
+
+Простой вызов без библиотеки: `await ai(me).chat({ model: "21id-fast", messages })`. Без сессии `ai(null)` завершается ошибкой `unauthenticated`.
+
+### Потоковый ответ [#stream]
+
+```ts
+const stream = await client.chat.completions.create({ model: "21id-fast", messages, stream: true });
+for await (const chunk of stream) send(chunk.choices[0]?.delta?.content ?? "");
+```
+
+## Python [#python]
+
+```python
+from openai import OpenAI
+
+# app_session: сессия приложения вошедшего студента
+client = OpenAI(base_url="https://app.21id.uz/api/v1/ai", api_key=app_session)
+answer = client.chat.completions.create(
+    model="21id-fast",
+    messages=[{"role": "user", "content": "Что такое segmentation fault?"}],
+    max_tokens=500,
+)
+print(answer.choices[0].message.content)
+```
+
+## Ответы в JSON [#json]
+
+```ts
+const answer = await client.chat.completions.create({
+  model: "21id-fast",
+  messages,
+  response_format: {
+    type: "json_schema",
+    json_schema: {
+      name: "review",
+      schema: { type: "object", properties: { score: { type: "integer" } }, required: ["score"], additionalProperties: false },
+    },
+  },
+});
+const { score } = JSON.parse(answer.choices[0].message.content!);
+```
+
+Работает и `{ type: "json_object" }`.
+
+## Инструменты [#tools]
+
+```python
+tools = [{"type": "function", "function": {
+    "name": "deadline",
+    "description": "Дедлайн проекта",
+    "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]},
+}}]
+first = client.chat.completions.create(model="21id-fast", messages=messages, tools=tools)
+call = first.choices[0].message.tool_calls[0]  # проверьте, что вызов есть
+messages += [first.choices[0].message, {"role": "tool", "tool_call_id": call.id, "content": "2027-02-01"}]
+final = client.chat.completions.create(model="21id-fast", messages=messages, tools=tools)
+```
+
+Инструмент выполняет ваш код. Аргументы от модели — недоверенный ввод: проверяйте их.
+
+## Изображения [#images]
+
+```ts
+const content = [
+  { type: "text" as const, text: "Что значит эта ошибка?" },
+  { type: "image_url" as const, image_url: { url: `data:image/png;base64,${base64}` } },
+];
+```
+
+Только адреса `data:`: JPEG, PNG или WebP, не более 4 изображений и 5 МБ в сумме.
+
+## Модели [#models]
+
+| Модель | Кому доступна |
+| --- | --- |
+| `21id-fast` | Всем одобренным приложениям |
+| `21id-smart` | Приложениям, которым разрешил администратор |
+
+Названия постоянны; какая модель Anthropic стоит за каждым, решает администратор.
+
+## Параметры [#parameters]
+
+| Параметр | Поддержка |
+| --- | --- |
+| `messages` | Роли `system`, `user`, `assistant`, `tool` |
+| `model`, `stream`, `stop`, `tools` | Да |
+| `max_tokens` | До 4096 |
+| `temperature`, `top_p`, `top_k` | Только значение по умолчанию (`temperature: 1`). Не передавайте их: модели больше не принимают другие значения |
+| `tool_choice` | `auto` и `none` на обеих моделях. `required` или названная функция — только на `21id-fast` |
+| `response_format` | `json_object`, `json_schema` |
+| `image_url` | Только адреса `data:` |
+| Всё остальное | Отклоняется |
+
+Ничего не отбрасывается молча: отклонённый параметр даёт 400 `unsupported_parameter` с его названием и подсказкой, что делать.
+
+## Лимиты [#limits]
+
+Значения по умолчанию, администратор может их менять:
+
+- 5 USD в месяц на приложение;
+- 20 запросов в день на студента в приложении;
+- 50 USD в месяц на все приложения вместе.
+
+Перед вызовом 21ID резервирует наибольшую возможную стоимость, а после списывает по факту, в том числе при обрыве соединения и ошибке. Задавайте `max_tokens`, чтобы резерв был меньше.
+
+## Ошибки [#errors]
+
+| Статус | Код | Что делать |
+| --- | --- | --- |
+| 400 | `unsupported_parameter` | Уберите названный параметр или используйте `21id-fast` для принудительного вызова инструментов |
+| 401 | `unauthenticated` | Попросите студента [войти](/ru/mini-apps/open) |
+| 401 | `invalid_session` | Сессия закончилась: войдите снова |
+| 403 | `model_not_allowed` | Используйте разрешённую приложению модель |
+| 429 | `student_limit`, `app_budget`, `ai_budget` | Подождите, сколько говорит `Retry-After`, и сообщите студенту |
+| 503 | `ai_unavailable` | ИИ выключен или провайдер не ответил: повторите позже |
+
+## Что хранится [#stored]
+
+О каждом вызове: приложение, студент, модель, число токенов, стоимость, статус и время — 90 дней, плюс месячные итоги по приложениям. Запросы, ответы, аргументы инструментов и изображения 21ID не хранит и в логи не пишет. Эти записи входят в экспорт данных студента и удаляются вместе с аккаунтом. Текст отправляется в Anthropic, чтобы получить ответ, и об этом студентам говорят. Что хранит ваше приложение, расскажите им сами.

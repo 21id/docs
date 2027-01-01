@@ -1,0 +1,152 @@
+---
+title: "AI API"
+description: "Chat with a model from your app's server, in the OpenAI request format."
+---
+
+<Callout type="warn">**Coming soon.** This whole page describes the platform that is not available yet, including `ai()` in the SDK.</Callout>
+
+## What you get [#overview]
+
+- Base URL `https://app.21id.uz/api/v1/ai`: `POST /chat/completions` and `GET /models`, with the OpenAI request and response shape and SSE streaming.
+- The key is the app session of the signed-in student: `Authorization: Bearer <app session>`. Visitors cannot use it. Keep the session on your server.
+- Every approved app gets a small limit. Students see the permission `ai:use`: *this app uses AI, what you write there is sent to Anthropic*.
+
+## JavaScript [#javascript]
+
+```ts
+import OpenAI from "openai";
+import { ai, session } from "@21id/app/server";
+
+const me = await session(request);
+if (!me) return Response.json({ error: "unauthenticated" }, { status: 401 });
+
+const client = new OpenAI(ai(me)); // { baseURL, apiKey }
+const answer = await client.chat.completions.create({
+  model: "21id-fast",
+  messages: [
+    { role: "system", content: "You help with C projects. Be short." },
+    { role: "user", content: question },
+  ],
+  max_tokens: 500,
+});
+return Response.json({ text: answer.choices[0].message.content });
+```
+
+For a simple call without a library: `await ai(me).chat({ model: "21id-fast", messages })`. With no session, `ai(null)` fails as `unauthenticated`.
+
+### Streaming [#stream]
+
+```ts
+const stream = await client.chat.completions.create({ model: "21id-fast", messages, stream: true });
+for await (const chunk of stream) send(chunk.choices[0]?.delta?.content ?? "");
+```
+
+## Python [#python]
+
+```python
+from openai import OpenAI
+
+# app_session: the app session of the signed-in student
+client = OpenAI(base_url="https://app.21id.uz/api/v1/ai", api_key=app_session)
+answer = client.chat.completions.create(
+    model="21id-fast",
+    messages=[{"role": "user", "content": "What is a segmentation fault?"}],
+    max_tokens=500,
+)
+print(answer.choices[0].message.content)
+```
+
+## JSON answers [#json]
+
+```ts
+const answer = await client.chat.completions.create({
+  model: "21id-fast",
+  messages,
+  response_format: {
+    type: "json_schema",
+    json_schema: {
+      name: "review",
+      schema: { type: "object", properties: { score: { type: "integer" } }, required: ["score"], additionalProperties: false },
+    },
+  },
+});
+const { score } = JSON.parse(answer.choices[0].message.content!);
+```
+
+`{ type: "json_object" }` works too.
+
+## Tools [#tools]
+
+```python
+tools = [{"type": "function", "function": {
+    "name": "deadline",
+    "description": "Deadline of a project",
+    "parameters": {"type": "object", "properties": {"project": {"type": "string"}}, "required": ["project"]},
+}}]
+first = client.chat.completions.create(model="21id-fast", messages=messages, tools=tools)
+call = first.choices[0].message.tool_calls[0]  # check that there is one
+messages += [first.choices[0].message, {"role": "tool", "tool_call_id": call.id, "content": "2027-02-01"}]
+final = client.chat.completions.create(model="21id-fast", messages=messages, tools=tools)
+```
+
+Your code runs the tool. The model's arguments are untrusted input: check them.
+
+## Images [#images]
+
+```ts
+const content = [
+  { type: "text" as const, text: "What does this error mean?" },
+  { type: "image_url" as const, image_url: { url: `data:image/png;base64,${base64}` } },
+];
+```
+
+Only `data:` URLs: JPEG, PNG or WebP, at most 4 images and 5 MB in all.
+
+## Models [#models]
+
+| Model | Who may use it |
+| --- | --- |
+| `21id-fast` | Every approved app |
+| `21id-smart` | Apps an administrator allows |
+
+The names stay stable; an administrator decides which Anthropic model each one means.
+
+## Parameters [#parameters]
+
+| Parameter | Support |
+| --- | --- |
+| `messages` | Roles `system`, `user`, `assistant`, `tool` |
+| `model`, `stream`, `stop`, `tools` | Yes |
+| `max_tokens` | Up to 4096 |
+| `temperature`, `top_p`, `top_k` | Only the default (`temperature: 1`). Leave them out: the models no longer accept other values |
+| `tool_choice` | `auto` and `none` on both models. `required` or a named function on `21id-fast` only |
+| `response_format` | `json_object`, `json_schema` |
+| `image_url` | `data:` URLs only |
+| Anything else | Refused |
+
+Nothing is silently ignored: a refused parameter answers 400 `unsupported_parameter` naming it, and says what to do.
+
+## Limits [#limits]
+
+Defaults, which an administrator can change:
+
+- 5 USD a month for each app;
+- 20 requests a day for each student in an app;
+- 50 USD a month for all apps together.
+
+Before a call 21ID reserves its highest possible cost and settles by real usage afterwards, also when the connection drops or the call fails. Set `max_tokens` to keep the reservation small.
+
+## Errors [#errors]
+
+| Status | Code | What to do |
+| --- | --- | --- |
+| 400 | `unsupported_parameter` | Remove the named parameter, or use `21id-fast` for forced tools |
+| 401 | `unauthenticated` | Ask the student to [sign in](/en/mini-apps/open) |
+| 401 | `invalid_session` | The session ended: sign in again |
+| 403 | `model_not_allowed` | Use a model your app is allowed |
+| 429 | `student_limit`, `app_budget`, `ai_budget` | Wait as `Retry-After` says and tell the student |
+| 503 | `ai_unavailable` | AI is off or the provider failed: try later |
+
+## What is stored [#stored]
+
+For each call: app, student, model, token counts, cost, status and time, kept 90 days, plus monthly totals per app. Prompts, answers, tool arguments and images are not stored by 21ID and do not appear in its logs. Usage is part of a student's data export and account deletion. The text is sent to Anthropic to produce the answer, which is what students are told. Tell them yourself what your app keeps.

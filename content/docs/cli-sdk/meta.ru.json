@@ -1,1 +1,1 @@
-{ "title": "CLI и SDK", "description": "21id и @21id/app", "root": true, "pages": ["index","cli","sdk"] }
+{ "title": "CLI и SDK", "description": "21id и @21id/app", "root": true, "pages": ["index","cli","sdk","compatibility"] }

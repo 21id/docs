@@ -1,1 +1,1 @@
-{ "title": "Mini-apps", "description": "Apps inside 21ID", "root": true, "pages": ["index","quickstart","move","launch","verify","data","apis","widgets","hosting"] }
+{ "title": "Mini-apps", "description": "Apps inside 21ID", "root": true, "pages": ["index","quickstart","move","launch","open","verify","data","apis","ai","widgets","hosting"] }
