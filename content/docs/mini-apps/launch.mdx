@@ -17,7 +17,9 @@ description: "How 21ID opens your app and which messages it speaks."
 
 </Flow>
 
-With the SDK, `connect()` in the page and `handleSession()` on the server do all of this.
+With the SDK, `connect()` in the page and `handleSession()` on the server do all of this. An app that should be usable before sign-in calls [`open()`](/en/mini-apps/open) instead.
+
+**Coming soon:** for such an app the `21id:launch` message has `protocol: 2` and no `data`; the page asks with `21id:sign-in` `{ id, resume, reason? }` and 21ID answers `21id:signed-in` `{ id, data }` or `21id:sign-in-declined` `{ id, code: "declined" | "consent_needed" }`.
 
 ## Window [#window]
 

@@ -142,6 +142,15 @@ export class RpcError extends Error {
   }
 }
 
+/** A 21ID data call that cannot be made: `unauthenticated` (401) means the visitor has not signed in. */
+export class Api21Error extends RpcError {
+  constructor(code: string, message: string, status: number, retryAfter?: number) {
+    super(code, message, status, retryAfter);
+    this.name = "Api21Error";
+  }
+}
+const unauthenticated = () => Promise.reject(new Api21Error("unauthenticated", "Sign in first", 401));
+
 async function rpc<T>(method: string, params: unknown): Promise<T> {
   const url = env("TWENTYONE_RPC_URL");
   const token = env("TWENTYONE_RPC_TOKEN");
@@ -215,11 +224,15 @@ export const kv = {
     rpc<{ keys: string[]; cursor: string | null }>("kv.list", options),
 };
 
+/** `adm` is Administration, `sup` is Support. */
+export type AccountType = "adm" | "sup";
 export interface User {
   sub: string;
   nickname: string;
   campus?: string;
   wave?: string;
+  /** Set for 21ID staff accounts, which have no School 21 data; absent or null for students. It grants no rights. */
+  account_type?: AccountType | null;
   [claim: string]: unknown;
 }
 export interface Session {
@@ -227,8 +240,28 @@ export interface Session {
   user: User;
 }
 
-export type Api21Method = "me" | "contacts" | "communities" | "card" | "directory.search" | "messages.send";
-export type School21OwnMethod = "profile" | "projects" | "points" | "xpHistory" | "skills" | "coalition" | "badges";
+export type Api21Method =
+  | "me"
+  | "contacts"
+  | "communities"
+  | "card"
+  | "directory.search"
+  | "messages.send"
+  /** `moderated.*` need the admin-granted `messages:moderated` scope. */
+  | "moderated.submit"
+  | "moderated.mine"
+  | "moderated.received"
+  | "moderated.guess"
+  | "moderated.wall"
+  /** Also need the signed-in student to be a 21ID global administrator. */
+  | "moderated.admin_list"
+  | "moderated.admin_update"
+  | "moderated.admin_delete"
+  | "moderated.admin_decide"
+  | "moderated.admin_image"
+  | "moderated.admin_broadcast";
+/** `logtime` needs `school:logtime:read`, `feedback` needs `school:feedback:read`, the rest `school:read`. */
+export type School21OwnMethod = "profile" | "projects" | "points" | "xpHistory" | "skills" | "coalition" | "badges" | "logtime" | "feedback";
 /** Need the admin-granted `school:students:read` scope. */
 export type School21AllMethod =
   | "campuses"
@@ -244,21 +277,223 @@ export type School21AllMethod =
 const call = <T>(api: "21id" | "school21", method: string, params: object, session: Session | null) =>
   rpc<T>("call", { api, method, params, session: session?.token ?? null });
 
-/** 21ID data of the signed-in student. */
-export const api21 = <T = any>(method: Api21Method, session: Session, params: object = {}) =>
-  call<T>("21id", method, params, session);
+/**
+ * `messages.send`. An `image` needs the admin-granted `messages:images` scope, and the template
+ * text then has to fit a photo caption (`caption_too_long`).
+ */
+export interface MessageSend {
+  template_id: string;
+  recipient: string;
+  values: Record<string, string>;
+  idempotency_key: string;
+  /** Base64 JPEG, PNG or WebP without a `data:` prefix, at most 700000 characters: see `imageBase64` in `@21id/app/client`. */
+  image?: string;
+}
+export interface MessageSent {
+  id: string;
+  status: "accepted";
+}
+
+/** A student is named by nickname, a tribe and a wave by the names `directory.search` returns. */
+/** `tree` is delivered to nobody: the approved message shows on `moderated.wall`. */
+export type ModeratedAudience = { type: "user" | "tribe" | "wave"; value: string } | { type: "tree" };
+export type ModeratedStatus = "pending" | "approved" | "rejected" | "sending" | "sent" | "failed" | "removed";
+export interface ModeratedAuthor {
+  nickname: string;
+  photo_url: string | null;
+}
+/** `moderated.submit`: at most 5 a day per author. Errors: `audience_empty`, `idempotency_conflict`, `limit_per_sender`. */
+export interface ModeratedSubmit {
+  idempotency_key: string;
+  audience: ModeratedAudience;
+  /** 1 to 600 characters; 1 to 200 for the tree. */
+  text: string;
+  /** False keeps the author secret until a recipient guesses them. */
+  signed: boolean;
+  /** As `MessageSend.image`, without an extra scope: the moderator sees it before anyone receives it. */
+  image?: string;
+}
+export interface ModeratedSubmitted {
+  id: string;
+  status: "pending";
+}
+export interface ModeratedMineItem {
+  id: string;
+  /** A moderator changed the text; say so where it is shown under the author's name. */
+  edited?: true;
+  audience: ModeratedAudience;
+  text: string;
+  signed: boolean;
+  status: ModeratedStatus;
+  reason?: string;
+  created_at: string;
+  decided_at?: string;
+  recipients?: number;
+  delivered?: number;
+}
+export interface ModeratedReceivedItem {
+  id: string;
+  /** A moderator changed the text; say so where it is shown under the author's name. */
+  edited?: true;
+  audience_type: Exclude<ModeratedAudience["type"], "tree">;
+  text: string;
+  received_at: string;
+  signed: boolean;
+  /** Only when signed, or already guessed by this student. */
+  author?: ModeratedAuthor;
+  guesses_left: number;
+  /** The author's campus after one wrong guess, their wave after two. */
+  hint?: string;
+}
+/** A message from the 21ID administration to everyone, in the reader's language. */
+export interface ModeratedOfficialItem {
+  id: string;
+  audience_type: "all";
+  from_name: string;
+  official: true;
+  text: string;
+  received_at: string;
+  signed: true;
+  guesses_left: 0;
+}
+/** `moderated.received`: `official` comes with the first page only. */
+export interface ModeratedReceivedPage extends ModeratedPage<ModeratedReceivedItem> {
+  official?: ModeratedOfficialItem[];
+}
+/** `moderated.wall`: approved tree messages of this app. An unsigned one stays anonymous for good. */
+export interface ModeratedWallItem {
+  id: string;
+  /** A moderator changed the text; say so where it is shown under the author's name. */
+  edited?: true;
+  text: string;
+  signed: boolean;
+  author?: ModeratedAuthor;
+  approved_at: string;
+}
+/**
+ * `moderated.admin_list` {status?, q?, after?}; `admin_update` {id, text, revision} answers the item,
+ * `admin_delete` {id, revision} answers {ok: true}. `admin_decide` {id, decision, reason?, revision}
+ * approves or rejects a pending item and answers it; `decision` is "approved" or "rejected".
+ * Errors: `admin_required`, `busy` (approved or sending), `revision_changed`, `not_editable` (update
+ * of a rejected, failed or removed item), `already_decided`.
+ */
+export interface ModeratedAdminItem {
+  id: string;
+  author: { nickname: string };
+  audience: ModeratedAudience;
+  /** Empty once removed. */
+  text: string;
+  signed: boolean;
+  status: ModeratedStatus;
+  edited: boolean;
+  revision: number;
+  created_at: string;
+  sent_at?: string;
+  /** Fetch it with `moderated.admin_image`. */
+  has_image?: boolean;
+}
+/** `moderated.admin_image` {id}. */
+export interface ModeratedAdminImage {
+  image: string;
+}
+/**
+ * `moderated.admin_broadcast`: an official card to everyone. It is `pending` until the platform's
+ * moderator confirms it in Telegram; `moderated.admin_decide` answers `telegram_only` for it. A test
+ * goes to the administrator alone, at once. Errors: `admin_required`, `already_sending`,
+ * `already_sent` (the same card within 24 hours: pass `repeat`), `moderation_unavailable`,
+ * `idempotency_conflict`, `invalid_params`.
+ */
+export interface ModeratedAdminBroadcast {
+  idempotency_key: string;
+  /** 1 to 40 characters on one line, always shown under the platform's "sent by the 21ID administration". */
+  from_name: string;
+  /** 1 to 850 characters each; English is the fallback. */
+  texts: { en: string; ru?: string; uz?: string; uz_new?: string; tg?: string };
+  image: string;
+  /** True sends it to the administrator only. */
+  test?: boolean;
+  /** Send a card again that already went out in the last 24 hours. */
+  repeat?: boolean;
+}
+export interface ModeratedAdminBroadcasted {
+  id: string;
+  /** "approved" only for a test. */
+  status: "pending" | "approved";
+  recipients_estimate: number;
+}
+/** `moderated.mine`, `moderated.received`, `moderated.wall` and `moderated.admin_list`: pass `next` back as `after`. */
+export interface ModeratedPage<T> {
+  items: T[];
+  next: string | null;
+}
+/** `moderated.guess` {id, nickname}: recipients only, three guesses. */
+export interface ModeratedGuess {
+  correct: boolean;
+  guesses_left: number;
+  hint?: string;
+  author?: ModeratedAuthor;
+}
+
+/** `xpHistory` and `studentXpHistory`. */
+export interface XpHistory {
+  expHistory: { expValue: number; accrualDateTime: string }[];
+}
+/** `projects.graph`. */
+export interface ProjectGraph {
+  nodes: {
+    id: string;
+    label: string;
+    items: { id: string; code: string; handles: string[]; entityType: "PROJECT" | "COURSE"; entityId: number }[];
+  }[];
+  edges: { id: string; source: string; sourceHandle: string; target: string; targetHandle: string }[];
+}
+/**
+ * `logtime` {from, to}: dates as YYYY-MM-DD, at most 53 weeks. One call reads one week, the one
+ * holding `from`; call again with `from: next` until it is null. Cache the answers.
+ */
+export interface Logtime {
+  /** Monday of the week. */
+  week: string;
+  /** School 21's average logtime for that week, in hours; null without data. */
+  hours: number | null;
+  next: string | null;
+}
+/** `feedback`: averages of what peers gave, without any reviewer. */
+export interface Feedback {
+  averageVerifierPunctuality: number | null;
+  averageVerifierInterest: number | null;
+  averageVerifierThoroughness: number | null;
+  averageVerifierFriendliness: number | null;
+}
+
+const OWN_METHODS = new Set<string>(["profile", "projects", "points", "xpHistory", "skills", "coalition", "badges", "logtime", "feedback"] satisfies School21OwnMethod[]);
+
+/** 21ID data of the signed-in student. A visitor (`null`) is refused as `unauthenticated`, without a call. */
+export const api21 = <T = any>(method: Api21Method, session: Session | null, params: object = {}): Promise<T> =>
+  session ? call<T>("21id", method, params, session) : unauthenticated();
 
 /** School 21 data. Without a session only the all-students methods work. */
-export function school21<T = any>(method: School21OwnMethod, session: Session, params?: object): Promise<T>;
+export function school21<T = any>(method: School21OwnMethod, session: Session | null, params?: object): Promise<T>;
 export function school21<T = any>(method: School21AllMethod, session: Session | null, params?: object): Promise<T>;
 export function school21<T = any>(method: string, session: Session | null, params: object = {}): Promise<T> {
-  return call<T>("school21", method, params, session);
+  return !session && OWN_METHODS.has(method) ? unauthenticated() : call<T>("school21", method, params, session);
 }
 
 const bearer = (request: Request) => {
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
   return token?.startsWith(SESSION_PREFIX) ? token : null;
 };
+
+const VISITOR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The anonymous id `open().fetch` sends, per app and browser; null without one. The browser chooses
+ * it: use it for drafts or counting, never as proof of anything.
+ */
+export function visitor(request: Request): string | null {
+  const id = request.headers.get("x-21id-visitor");
+  return id && VISITOR.test(id) ? id.toLowerCase() : null;
+}
 
 /** The signed-in student of a request, or null. Checked with 21ID, so revocation applies at once. */
 export async function session(request: Request): Promise<Session | null> {

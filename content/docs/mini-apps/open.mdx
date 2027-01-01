@@ -1,0 +1,92 @@
+---
+title: "Open without sign-in"
+description: "Show your app to anyone and ask for sign-in only when something needs the student."
+---
+
+`open()` starts your app without asking anything. The student signs in later, from a button, when an action needs them.
+
+<Callout>`open()` and `visitor()` are in the SDK now and work on today's platform. Opening **inside 21ID** without consent and without sign-in is **coming soon**: until then 21ID signs the student in as the app opens.</Callout>
+
+## How opening works [#opening]
+
+```ts
+import { open } from "@21id/app/client";
+
+const app = await open({ resume: true });
+app.user;        // null for a visitor
+app.visitor.id;  // random id of this browser for this app
+```
+
+`open()` never shows a consent screen and never leaves the page. `app.fetch("/api/…")` sends the session when there is one and `x-21id-visitor` always.
+
+| Where the app is opened | Today | Coming soon |
+| --- | --- | --- |
+| Inside 21ID | `user` is set at once | `user` is null until `signIn()`, or `resume` signs in a student who already agreed |
+| On your own domain | `user` is null, or restored from this tab | The same |
+
+Before sign-in an app knows the language, the theme and the visitor id, nothing about the account.
+
+## When to ask [#ask]
+
+Let people read first. Call `signIn()` at the moment of use: saving, sending, showing the student's own data.
+
+```ts
+button.onclick = async () => {
+  // On your own domain signIn() leaves the page: keep what was typed.
+  sessionStorage.setItem("draft", input.value);
+  const user = await app.signIn({ reason: "Your name goes on the note" });
+  if (user) await send(input.value);
+};
+```
+
+- `null` means the student declined, or the page is leaving for sign-in. After the return, `open()` restores the page address and `app.user` is set if they signed in. Read your draft and continue.
+- `reason` is at most 120 characters and is shown by 21ID as your app's words.
+- `app.onUser(listener)` tells you when the student signs in or the session ends.
+- `app.signOut()` forgets the session in your app. The student stays signed in to 21ID.
+
+## Resume [#resume]
+
+`open({ resume: true })` signs in a student who has already agreed to your app's permissions, and shows nothing. For anyone else it leaves them a visitor. It never starts a sign-in on your own domain.
+
+## Visitor id [#visitor]
+
+`app.visitor.id` in the page and `visitor(request)` on the server give a random UUID, one per app and browser.
+
+- It is not derived from the account, and it changes with another browser, device or cleared storage.
+- The browser sends it, so anyone can send any value. Use it for drafts, votes you can afford to lose, or counting. Never as proof of who someone is or as the only limit on an action.
+- `visitor(request)` returns null on today's platform, which does not pass the header to your server yet (**coming soon**). `21id dev` with **New 21ID** ticked does pass it.
+
+## Public and private routes [#server]
+
+```ts
+import { api21, Api21Error, session } from "@21id/app/server";
+
+const me = await session(request); // null for a visitor
+if (request.method === "GET") return Response.json(await publicList(me));
+if (!me) return Response.json({ error: "unauthenticated" }, { status: 401 });
+```
+
+Public routes are open to the whole internet: return nothing personal, cache, and limit them.
+
+### The unauthenticated error [#unauthenticated]
+
+`api21()` and `school21()` for a student's own data, called with `null`, throw `Api21Error` with `status` 401 and `code` `unauthenticated`, without calling 21ID. `Api21Error` is a kind of `RpcError`.
+
+**Coming soon:** the gateway answers calls without a session with 401 `unauthenticated`; a session that is no longer valid stays 401 `invalid_session`.
+
+## From connect() to open() [#move]
+
+`connect()` keeps working as before; move only if parts of your app are useful without an account.
+
+| With `connect()` | With `open()` |
+| --- | --- |
+| `const c = await connect({ scope }); if (!c) return;` | `const app = await open({ scope, resume: true });` |
+| `c.user` is always there | `app.user` may be null: draw a visitor view |
+| `c.fetch` signs in again after a 401, and may leave the page | `app.fetch` never starts a sign-in; `user` becomes null if the session cannot be renewed silently |
+| All routes need `session()` | Decide per route which visitors may read |
+
+1. Update the SDK in `vendor/21id-app` (`21id init` in an empty folder gives the current copy) and run `bun install`.
+2. Replace `connect()` with `open()` and add a sign-in button or a gate where data is needed.
+3. Check every server route for `session()` returning null.
+4. Try both platforms in `21id dev`: tick **New 21ID** for the coming one.
+5. **Coming soon:** set a [compatibility date](/en/cli-sdk/compatibility) of `2027-01-01` or later in `21id.json`, so that 21ID opens the app without sign-in.

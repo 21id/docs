@@ -7,6 +7,7 @@ description: "Браузерная и серверная части @21id/app."
 
 | Функция | Результат |
 | --- | --- |
+| `open({ scope?, resume? })` | Открывает для любого: `{ visitor, user, signIn, signOut, fetch, onUser }`, см. [Открытие без входа](/ru/mini-apps/open). Нужен `handleSession`. |
 | `connect({ scope? })` | Входит обоими способами и возвращает `{ user, fetch }` или `null`, пока браузер уходит на вход. `fetch` ходит только на ваш origin и один раз перевходит при 401. Нужен `handleSession`. |
 | `launch({ timeout? })` | `{ data, theme, lang, safeArea }` внутри 21ID, иначе `null` (ждёт 3000 мс) |
 | `theme()` | `"light"` или `"dark"` |
@@ -30,6 +31,7 @@ connectWidget<T>(): Promise<Widget<T>>
 | Функция | Результат |
 | --- | --- |
 | `handleSession(request)` | Отвечает на `/api/21id/session`, для остального `null`. Вызывайте первым. |
+| `visitor(request)` | Анонимный id посетителя или `null`. Ничего не доказывает. На нынешней платформе `null`. |
 | `session(request)` | `{ token, user }` или `null`, проверяется в 21ID, отзыв действует сразу. Сессия живёт 12 часов. |
 | `verifyLaunch(data, options?)` | Claims или `LaunchError` с `code`. Опции: `appId`, `issuer`, `keysUrl`, `keys`, `now`, `fetch`. Работает на любом сервере. |
 
@@ -56,12 +58,12 @@ kv.set(key: string, value: unknown, options?: { ttl?: number }): Promise<void>  
 kv.delete(key: string): Promise<void>
 kv.list(options?: { prefix?: string; limit?: number; after?: string }): Promise<{ keys: string[]; cursor: string | null }>
 
-api21<T = any>(method: Api21Method, session: Session, params?: object): Promise<T>
+api21<T = any>(method: Api21Method, session: Session | null, params?: object)   // null: Api21Error unauthenticated: Promise<T>
 // Api21Method: "me" | "contacts" | "communities" | "card" | "directory.search" | "messages.send" |
 // needs `messages:moderated`: "moderated.submit" | "moderated.mine" | "moderated.received" |
 // "moderated.guess" | "moderated.wall"
 
-school21<T = any>(method: School21OwnMethod, session: Session, params?: object): Promise<T>
+school21<T = any>(method: School21OwnMethod, session: Session | null, params?: object): Promise<T>
 // "profile" | "projects" | "points" | "xpHistory" | "skills" | "coalition" | "badges"
 // "logtime" needs `school:logtime:read`, "feedback" needs `school:feedback:read`
 school21<T = any>(method: School21AllMethod, session: Session | null, params?: object): Promise<T>
