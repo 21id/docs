@@ -1,0 +1,44 @@
+---
+title: "Invitations by e-mail"
+description: "Invite students and outside people by mail with a calendar entry."
+---
+
+A hosted app can ask 21ID to send an invitation. 21ID writes the mail, names the student who invites and your app, attaches a calendar entry and adds a "Do not send me these" link. A 21ID administrator allows it for your app (app page, Hosting), and the app must be listed. Only your server can call it.
+
+```ts
+import { mail } from "@21id/app/server";
+
+const { status } = await mail.invite(
+  {
+    to: { email: "guest@example.org" }, // or { user: sub }, { nickname }
+    event: "booking-42",
+    kind: "invited",
+    title: "Design review",
+    starts_at: "2027-01-05T14:00:00+05:00",
+    ends_at: "2027-01-05T15:00:00+05:00",
+    place: "Room 3",
+    url: "https://booking.21app.uz/guest/#<KEY>",
+    language: "en",
+  },
+  { session },
+);
+```
+
+- `kind`: `invited` needs the student's session, and not one of a shared screen. `changed`, `cancelled` and `reminder` also work from a schedule, for an `event` and person you invited before.
+- `status`: `queued`, `sent`, or `skipped` when there is nobody to write to or the person does not want it. The reason is never told.
+- Repeating the last call sends nothing, so retry freely. Cancel and invite again does send. Each person has one calendar entry per event.
+- `title` and `place` are plain text on one line, up to 120 characters. `url` is an HTTPS address of your app or its verified domain. There is no HTML.
+- The mail shows the offset you pass. A `Date` or `Z` is shown in the time of the inviter's campus.
+- A student's mail goes to the school address, which you never see. Inviting the signed-in student says "You booked" instead.
+
+## Limits [#limits]
+
+| A day | Default | `error.limit` |
+| --- | --- | --- |
+| New addresses of one student | 20 | `student` |
+| Mails to one address, from all apps | 5 | `address` |
+| Mails of one app | 500 | `app` |
+
+Errors: `mail_not_allowed`, `rate_limited` (with `limit` and `retryAfter`), `invalid_params`, `unauthenticated`, `sender_paused`, `mail_unavailable`.
+
+21ID deletes the address of an outside person 30 days after the event. `21id dev` prints the mails in your terminal.

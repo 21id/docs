@@ -1,0 +1,23 @@
+---
+title: "Guests at a screen"
+description: "Check that a person without a 21ID account stands at your screen."
+---
+
+The sign-in QR of a screen also carries a guest code, shown beside it as `K7QM-3XRA`. Your page scans the QR, or the guest types the code, and your server redeems it:
+
+```ts
+import { screens } from "@21id/app/server";
+
+const { screen } = await screens.redeem(scannedText);
+// screen: { id, kind, name, campus, location, config, door }
+```
+
+- Pass the whole QR text or the typed code. Case, spaces and dashes do not matter.
+- A code works once and for at most 90 seconds. It ends when the screen leaves the QR page. An old photo does not work.
+- Only an app assigned to that screen gets an answer. Everything else is `code_expired`.
+- It signs nobody in, and a student can still sign in with the same QR.
+- `config` is what an administrator set for your app on this screen. `door` is true when your device release declares `doors`.
+
+**It proves only that somebody is at the screen now.** Who the guest is comes from your own invitation link. Check the link, the booking and the time yourself before you [open a door](/en/screen/doors), and limit the tries per link: all your guests share 120 tries a minute (`rate_limited`).
+
+Tell guests to open their link first and then choose QR on the screen. A guest who scans with the phone's camera sees a page that says so. In `21id dev`, `screens.redeem('dev:{"rooms":[1]}')` answers a screen with that configuration.
